@@ -1,28 +1,29 @@
-# SDN Topology Discover — Mininet & Ryu
+# SDN Dynamic Routing & Fault Tolerance — Mininet & Ryu
 
 ```text
- ▄▄▄▄▄▄▄▄▄▄▄  ▄▄▄▄▄▄▄▄▄▄   ▄▄        ▄  
-▐░░░░░░░░░░░▌▐░░░░░░░░░░▌ ▐░░▌      ▐░▌ 
- ▀▀▀▀█░█▀▀▀▀ ▐░█▀▀▀▀▀▀▀█░▌▐░▌░▌     ▐░▌ 
-     ▐░▌     ▐░▌       ▐░▌▐░▌▐░▌    ▐░▌ 
-     ▐░▌     ▐░▌       ▐░▌▐░▌ ▐░▌   ▐░▌ 
-     ▐░▌     ▐░▌       ▐░▌▐░▌  ▐░▌  ▐░▌ 
-     ▐░▌     ▐░▌       ▐░▌▐░▌   ▐░▌ ▐░▌ 
-     ▐░▌     ▐░▌       ▐░▌▐░▌    ▐░▐░▌ 
- ▄▄▄▄█░█▄▄▄▄ ▐░█▄▄▄▄▄▄▄█░▌▐░▌     ▐░░▌ 
-▐░░░░░░░░░░░▌▐░░░░░░░░░░▌ ▐░▌      ▐░▌ 
- ▀▀▀▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀▀▀▀   ▀        ▀  
-   TOPOLOGY DISCOVERY & ACTIVE MAPPING (OPENFLOW 1.3)
+ ▄▄▄▄▄▄▄▄▄▄▄  ▄▄▄▄▄▄▄▄▄▄   ▄▄        ▄
+▐░░░░░░░░░░░▌▐░░░░░░░░░░▌ ▐░░▌      ▐░▌
+ ▀▀▀▀█░█▀▀▀▀ ▐░█▀▀▀▀▀▀▀█░▌▐░▌░▌     ▐░▌
+     ▐░▌     ▐░▌       ▐░▌▐░▌▐░▌    ▐░▌
+     ▐░▌     ▐░▌       ▐░▌▐░▌ ▐░▌   ▐░▌
+     ▐░▌     ▐░▌       ▐░▌▐░▌  ▐░▌  ▐░▌
+     ▐░▌     ▐░▌       ▐░▌▐░▌   ▐░▌ ▐░▌
+     ▐░▌     ▐░▌       ▐░▌▐░▌    ▐░▐░▌
+ ▄▄▄▄█░█▄▄▄▄ ▐░█▄▄▄▄▄▄▄█░▌▐░▌     ▐░░▌
+▐░░░░░░░░░░░▌▐░░░░░░░░░░▌ ▐░▌      ▐░▌
+ ▀▀▀▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀▀▀▀   ▀        ▀
+   DYNAMIC ROUTING (OSPF/ECMP), FAULT TOLERANCE & FCT (OPENFLOW 1.3)
 ```
 
+[![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento%20(In%C3%ADcio%20T2)-yellow)](#status-do-desenvolvimento)
 [![Arch Linux](https://img.shields.io/badge/OS-Arch%20Linux%20%7C%20Omarchy-1793D1?logo=arch-linux&logoColor=white)](https://archlinux.org)
 [![Python](https://img.shields.io/badge/Python-3.9%20(Ryu)%20%7C%203.15%20(Mininet)-3776AB?logo=python&logoColor=white)](https://python.org)
 [![Mininet](https://img.shields.io/badge/Mininet-2.3.1-orange)](http://mininet.org)
 [![Ryu](https://img.shields.io/badge/Ryu-4.34-blue)](https://ryu-sdn.org)
 [![OpenFlow](https://img.shields.io/badge/OpenFlow-1.3-green)](https://opennetworking.org)
-[![Typst](https://img.shields.io/badge/Report-Typst%200.15-239DAD?logo=typst&logoColor=white)](https://typst.app)
+[![Typst](https://img.shields.io/badge/Report-Typst-239DAD?logo=typst&logoColor=white)](https://typst.app)
 
-> **Trabalho 01 — Redes Definidas por Software (SDN)**  
+> **Trabalho 02 — Roteamento Dinâmico, Tolerância a Falhas e Análise de Desempenho em SDN**  
 > **Programa de Pós-Graduação em Informática (PPCOMP) — IFES Campus Serra**  
 > **Autores:** Alan Saar e Leonardo Herkenhoff
 
@@ -30,71 +31,72 @@
 
 ## Visão Geral
 
-Solução completa para **instanciação dinâmica, descoberta ativa de enlaces e mapeamento de estações em SDN**, combinando:
-1. **Mininet:** Leitura e instanciação dinâmica de grafos arbitrários a partir de listas de arestas (`topo_*.txt`) com switches Open vSwitch (OVS).
-2. **Ryu Controller:** Descoberta de enlaces físicos inter-switch via injeção periódica de pacotes **LLDP** (*Link Layer Discovery Protocol*) utilizando a flag `--observe-links` e tratamento dos eventos `EventSwitchEnter` e `EventLinkAdd`.
-3. **Mapeamento Passivo de Hosts:** Descoberta de terminais por interceptação controlada de pacotes **Gratuitous ARP (GARP)** via mensagens OpenFlow `Packet-In`, suprimindo o *flooding* em broadcast e eliminando tempestades de broadcast (*broadcast storms*) em topologias cíclicas.
-4. **Modelagem em Grafos (NetworkX):** Renderização automática da topologia física $G = (V, E)$ a partir das descobertas em imagens de alta definição (300 DPI).
-5. **Relatório Técnico em Typst:** Documentação acadêmica estruturada sobre o modelo institucional `IFES-DOC`.
+Continuação direta do Trabalho 01 (descoberta dinâmica de topologias via LLDP e ARP com Ryu e Mininet). Nesta segunda etapa, o projeto evolui a base de descoberta para um ambiente experimental completo de **roteamento dinâmico, tolerância a falhas em tempo real e análise científica de desempenho** sobre **OpenFlow 1.3**:
+
+1. **Modelagem em Grafos e Roteamento (Ryu + NetworkX):** Instanciação dinâmica de um grafo direcionado em tempo de execução para cálculo de rotas **OSPF** (menor caminho) e **ECMP** (múltiplos menores caminhos com balanceamento via função de hash).
+2. **Instalação Proativa e Tolerância a Falhas:** Instalação de regras de fluxo OpenFlow 1.3 (`install_path()` / `add_flow()`) e reação automática a quedas de enlace via `EventOFPPortStatus`, atualizando o grafo e removendo fluxos rompidos com `OFPFC_DELETE` para reconvergência imediata.
+3. **Automação Experimental no Mininet (`fctmain.py`):** Script único parametrizado por linha de comando (`--topology`, `--routing`, `--exp`) cobrindo desativação de IPv6, descoberta inicial (`pingAll`), monitoramento passivo com **bwm-ng** e tráfego de estresse "todos para todos" com **Iperf**.
+4. **Análise Acadêmica e Relatório Técnico (Typst):** Geração de gráficos em qualidade de publicação (Vazão × Tempo com todos os switches plotados simultaneamente e gráfico de barras de FCT) consolidados em relatório PDF no modelo institucional `IFES-DOC`.
 
 ---
 
-## A Analogia do Galpão e dos Funcionários
+## Escopo Experimental
 
-Para facilitar o entendimento didático da divisão entre o Plano de Controle e o Plano de Dados:
+Os testes serão conduzidos sobre **2 topologias fixas**, **2 algoritmos de roteamento** (`ospf` e `ecmp`) e **2 experimentos**, totalizando **8 execuções**:
 
-```
-                      ┌──────────────────────────────────────┐
-                      │    GERENTE GERAL (Controlador Ryu)    │
-                      │   - Visão global da topologia         │
-                      │   - Injeta bilhetes LLDP             │
-                      │   - Cadastra visitantes (Hosts)       │
-                      └──────────────────┬───────────────────┘
-                                         │  OpenFlow 1.3 (TCP :6633)
-                ┌────────────────────────┴────────────────────────┐
-                ▼                                                 ▼
-     ┌─────────────────────┐       Tubo Pneumático     ┌─────────────────────┐
-     │  FUNCIONÁRIO LUIZ   │◄========================►│  FUNCIONÁRIO FLÁVIO  │
-     │     (Switch s1)     │        (Cabo Físico)      │     (Switch s2)     │
-     └──────────▲──────────┘                           └──────────▲──────────┘
-                │ Porta 3                                         │ Porta 3
-                │ Cartão de Visitas                               │ Cartão de Visitas
-                │ (Gratuitous ARP)                                │ (Gratuitous ARP)
-         ┌──────┴──────┐                                   ┌──────┴──────┐
-         │ CLIENTE h1  │                                   │ CLIENTE h2  │
-         │ (10.0.0.1)  │                                   │ (10.0.0.2)  │
-         └─────────────┘                                   └─────────────┘
+### Experimentos
+* **Experimento 1 — Flow Completion Time (FCT):** Tráfego de estresse *all-to-all* com blocos fixos de dados via `iperf` (ex.: 5 MB) sem injeção de falhas, medindo o tempo total de conclusão dos fluxos e a distribuição de vazão entre switches.
+* **Experimento 2 — Reação a Falhas e Recuperação:** No meio do teste de estresse (pico de vazão agregada), derruba-se intencionalmente um enlace de núcleo via API do Mininet (`net.configLinkStatus(..., 'down')`), registrando a queda de vazão e a curva de convergência/recuperação da rede.
+
+### Topologias Fixas
+
+| Topologia | Estrutura | Enlace Derrubado no Exp. 2 |
+| :--- | :--- | :--- |
+| **Torus 3×3 (Malha 2D)** | 9 switches (`s1`–`s9`) em grade 3×3 com fechamento em anel horizontal e vertical | `s4` — `s5` |
+| **Spine-Leaf** | 2 Spines (`s1`, `s2`) e 6 Leafs (`s3`–`s8`); cada Leaf conecta-se a ambos os Spines | `s3` — `s1` (Leaf ↔ Spine 1) |
+
+```text
+Torus 3x3 (bordas fechadas em anel)        Spine-Leaf (2 Spines x 6 Leafs)
+
+   s1 --- s2 --- s3                            s1 (Spine)     s2 (Spine)
+   |      |      |                             /  |  |  \     /  |  |  \
+   s4 --- s5 --- s6                           (todos os Leafs conectados
+   |      |      |                             a ambos os Spines)
+   s7 --- s8 --- s9                           s3   s4   s5   s6   s7   s8
 ```
 
-* **O Gerente Geral (Ryu):** Coordena todo o edifício a partir de uma sala central.
-* **Os Funcionários Luiz e Flávio (Switches):** Ficam trancados em salas de triagem com portas numeradas, cumprindo estritamente as ordens da tabela de regras (*Flow Table*).
-* **Os Tubos Pneumáticos (Cabos de Rede):** Interligam as portas das salas.
-* **O Bilhete nos Tubos (Pacote LLDP):** O Gerente manda Luiz jogar um bilhete pelo tubo da Porta 1; quando o bilhete cai na sala de Flávio, Flávio liga para a gerência avisando: *o enlace entre Luiz e Flávio existe!*
-* **O Cartão de Visitas do Cliente (Gratuitous ARP):** Ao se plugar à sala de Luiz, o cliente entrega seu cartão (MAC e IP). Luiz não propaga aos outros tubos (*flooding*); ele repassa a correspondência em envelope fechado ao Gerente (`Packet-In`).
+---
+
+## Status do Desenvolvimento
+
+> **Fase atual:** Inicialização do repositório do Trabalho 02 a partir da base validada do Trabalho 01.
+
+- [x] Importação da base do Trabalho 01 (controlador de descoberta, scripts de automação, template Typst `IFES-DOC`)
+- [ ] Evolução do controlador Ryu: grafo direcionado `NetworkX`, `find_route()` (OSPF e ECMP com hash) e `install_path()`
+- [ ] Tolerância a falhas no Ryu: tratamento de `EventOFPPortStatus` + limpeza de fluxos (`OFPFC_DELETE`) e recálculo de rotas
+- [ ] Criação do script Mininet `fctmain.py` com topologias **Torus 3×3** e **Spine-Leaf**, CLI (`--topology`, `--routing`, `--exp`), desativação de IPv6, `iperf` *all-to-all*, `bwm-ng` e injeção de falha no Exp. 2
+- [ ] Execução automatizada das 8 combinações experimentais e coleta dos logs/CSVs
+- [ ] Scripts de plotagem (Vazão × Tempo por cenário e gráfico de barras comparativo de FCT)
+- [ ] Redação do relatório técnico em Typst (`relatorio/relatorio.typ` → `relatorio/relatorio.pdf`) e empacotamento da entrega
 
 ---
 
 ## Estrutura do Repositório
 
+Estado atual da árvore de arquivos (base herdada do Trabalho 01 a ser adaptada para o Trabalho 02):
+
 ```text
 .
-├── topologias/
-│   ├── topo_triangle.txt         # Grafo triangular com loops (s1, s2, s3)
-│   └── topo_someloops.txt        # Grafo complexo com anéis entrelaçados (s1..s6)
-├── teste_topologia.py            # Instanciação Mininet (parser, OVS OF1.3, arping)
-├── topo_discover.py              # Aplicação controladora Ryu (LLDP, GARP, log tabular)
-├── export_topology_graph.py      # Renderizador NetworkX -> relatorio/img/ (300 DPI)
-├── run_experiments.sh            # Script de automação total dos testes e coleta de logs
-├── gerar_relatorio.sh            # Compilador automatizado do relatório em Typst (com suporte a --watch)
-├── empacotar_entrega.sh          # Script de validação e geração do pacote ZIP para o AVA / Moodle
-├── devrefs/
-│   ├── especificacao.md          # Especificação original da atividade
-│   └── planejamento.md           # Planejamento completo de tarefas e decisões
+├── topo_discover.py              # Base do controlador Ryu (OpenFlow 1.3, LLDP e ARP) -> evoluir para OSPF/ECMP + falhas
+├── teste_topologia.py            # Base Mininet do T1 -> referência/evolução para fctmain.py
+├── export_topology_graph.py      # Renderizador de grafos NetworkX (300 DPI) -> adaptar para Torus 3x3 e Spine-Leaf
+├── run_experiments.sh            # Orquestrador de testes e setup do .venv-ryu -> adaptar para as 8 execuções do T2
+├── gerar_relatorio.sh            # Compilador automatizado do relatório em Typst (suporte a --watch)
+├── empacotar_entrega.sh          # Validação e geração do arquivo ZIP de entrega
 ├── relatorio/
-│   ├── modelo/IFES-DOC/          # Template institucional IFES em Typst
-│   ├── img/                      # Imagens de topologia renderizadas pelo NetworkX
-│   └── logs/                     # Registros de execução do Mininet e Ryu
-├── .gitignore                    # Regras de exclusão (venv, devrefs, caches)
+│   ├── modelo/IFES-DOC/          # Template institucional IFES em Typst e logos
+│   └── relatorio.typ             # Fonte do relatório técnico (a ser reescrito para o Trabalho 02)
+├── .gitignore                    # Regras de exclusão (devrefs, venv, caches, zip)
 └── README.md                     # Este documento
 ```
 
@@ -102,13 +104,17 @@ Para facilitar o entendimento didático da divisão entre o Plano de Controle e 
 
 ## Configuração do Ambiente no Arch Linux
 
-O Mininet opera no espaço de kernel com o Python nativo do Arch Linux (3.15), enquanto o Ryu requer bibliotecas legadas (`eventlet==0.30.2`, `setuptools<58`), necessitando do Python 3.9. 
+O Mininet opera no espaço de kernel com o Python do sistema (3.15), enquanto o Ryu requer bibliotecas legadas (`eventlet==0.30.2`, `setuptools<58`), rodando em um ambiente virtual Python 3.9 isolado e comunicando-se via TCP (`127.0.0.1:6633`).
 
-Graças ao desacoplamento do OpenFlow, **eles rodam em ambientes separados e comunicam-se via rede TCP (127.0.0.1:6633)**.
+### 1. Ferramentas do Sistema Necessárias
+Certifique-se de possuir instalados:
+* `mininet` e `openvswitch`
+* `iperf` (gerador de tráfego *all-to-all*)
+* `bwm-ng` (monitor de largura de banda em background)
+* `uv` (gerenciador de ambientes Python)
+* `typst` (compilação do relatório técnico em PDF)
 
-### 1. Preparar o venv do Ryu com `uv`
-
-Utilize o gerenciador `uv`:
+### 2. Preparar o ambiente virtual do Ryu com `uv`
 
 ```bash
 # 1. Cria o ambiente virtual com Python 3.9
@@ -117,8 +123,9 @@ uv venv --python 3.9 .venv-ryu
 # 2. Instala setuptools legado e wheel
 uv pip install --python .venv-ryu/bin/python "setuptools<58" wheel
 
-# 3. Instala o Ryu e dependências estáveis sem isolamento de build
-uv pip install --python .venv-ryu/bin/python --no-build-isolation "eventlet==0.30.2" "dnspython<2.0.0" "ryu==4.34"
+# 3. Instala o Ryu, dependências estáveis e NetworkX para cálculo de rotas
+uv pip install --python .venv-ryu/bin/python --no-build-isolation \
+    "eventlet==0.30.2" "dnspython<2.0.0" "ryu==4.34" networkx
 ```
 
 Valide a instalação:
@@ -127,111 +134,38 @@ Valide a instalação:
 # Saída esperada: ryu-manager 4.34
 ```
 
-### 2. Gerar as Imagens dos Grafos com NetworkX
-
-Para gerar as representações visuais em alta resolução das duas topologias:
-
-```bash
-uv run --with networkx --with matplotlib python3 export_topology_graph.py --all
-```
-As imagens serão salvas automaticamente em:
-* `relatorio/img/topo_triangle_networkx.png`
-* `relatorio/img/topo_someloops_networkx.png`
-
 ---
 
-## Como Executar os Experimentos
+## Interface de Execução Prevista (Trabalho 02)
 
-Você pode executar os experimentos de duas formas:
-
-### Opção 1 — Automação Completa (Recomendado)
-
-Utilize o script de orquestração que executa sequencialmente as topologias *Triangle* e *Someloops*, limpa o ambiente anterior com `mn -c`, salva os logs do Mininet e do Ryu em `relatorio/logs/` e atualiza as imagens do NetworkX:
+Conforme especificação do trabalho, o script Mininet (`fctmain.py`) receberá a topologia, o algoritmo de roteamento e o experimento via linha de comando:
 
 ```bash
-./run_experiments.sh
+# Experimento 1 (FCT clássico) — Torus 3x3 com ECMP
+sudo python3 fctmain.py --topology torus --routing ecmp --exp 1
+
+# Experimento 2 (Reação a falhas) — Spine-Leaf com OSPF
+sudo python3 fctmain.py --topology spineleaf --routing ospf --exp 2
 ```
 
-Os logs consolidados serão gerados em:
-* `relatorio/logs/ryu_triangle.log` e `relatorio/logs/mininet_triangle.log`
-* `relatorio/logs/ryu_someloops.log` e `relatorio/logs/mininet_someloops.log`
-
----
-
-### Opção 2 — Execução Interativa (Dois Terminais)
-
-Caso queira inspecionar visualmente o console do Ryu ou acessar o prompt `mininet>`:
-
-#### Terminal 1 — Subir o Controlador Ryu:
-```bash
-# Ativa o ambiente dedicado do Ryu
-source .venv-ryu/bin/activate
-
-# Executa com descoberta ativa de enlaces LLDP
-ryu-manager --observe-links topo_discover.py
-```
-
-#### Terminal 2 — Instanciar a Topologia no Mininet:
-No terminal do sistema (**sem** ativar o venv do Ryu):
-
-```bash
-# Topologia 1: Triangle
-sudo python3 teste_topologia.py topologias/topo_triangle.txt
-
-# Topologia 2: Someloops
-sudo python3 teste_topologia.py topologias/topo_someloops.txt
-```
-
-> **Dica:** Para rodar sem abrir o prompt interativo do Mininet, passe `--no-cli`:
-> ```bash
-> sudo python3 teste_topologia.py topologias/topo_triangle.txt --no-cli
-> ```
-
----
-
-## Saída Esperada no Log do Ryu
-
-Quando os pacotes LLDP mapearem os enlaces e os Gratuitous ARPs forem interceptados, o Ryu imprimirá no console a topologia completa consolidada:
-
-```text
-====================================================================
-  TOPOLOGIA MAPEADA PELO RYU (Atualização #4)
-====================================================================
-[+] SWITCHES ATIVOS (3):
-    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3)
-
-[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 3 físicos):
-    s1 (Porta 1) <=====> s2 (Porta 1)
-    s1 (Porta 2) <=====> s3 (Porta 2)
-    s2 (Porta 2) <=====> s3 (Porta 1)
-
-[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 3):
-    Host 10.0.0.1 [MAC: 00:00:00:00:00:01] ---> Switch s1, Porta 3
-    Host 10.0.0.2 [MAC: 00:00:00:00:00:02] ---> Switch s2, Porta 3
-    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
-====================================================================
-```
+> **Nota:** O script `fctmain.py` e as novas rotinas de roteamento/falha do controlador serão implementados nas próximas etapas do desenvolvimento.
 
 ---
 
 ## Compilação do Relatório Técnico
 
-O relatório técnico é escrito em **Typst** e utiliza o modelo oficial do IFES. Para compilá-lo com um único comando:
+O relatório técnico utiliza **Typst** sobre o modelo oficial do IFES (`relatorio/modelo/IFES-DOC/`):
 
 ```bash
-# Compilação padrão (gera relatorio/relatorio.pdf)
+# Compilação única (gera relatorio/relatorio.pdf)
 ./gerar_relatorio.sh
 
-# Modo contínuo (live-reload enquanto edita o .typ)
+# Modo contínuo (recompila automaticamente ao salvar)
 ./gerar_relatorio.sh --watch
 ```
 
-Também é possível compilar diretamente via utilitário nativo do Typst:
-```bash
-typst compile relatorio/relatorio.typ relatorio/relatorio.pdf
-```
-
 ---
+
 ## Licença
 
-Projeto desenvolvido para fins educacionais e de pesquisa no Programa de Pós-Graduação em Informática (PPCOMP - IFES). Licenciado sob a licença MIT.
+Projeto desenvolvido para fins educacionais e de pesquisa no Programa de Pós-Graduação em Informática (PPCOMP — IFES). Licenciado sob a licença MIT.
