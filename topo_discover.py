@@ -1,30 +1,26 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trabalho SDN 01 — Descoberta de Topologias de Rede com Mininet e Ryu
+Trabalho SDN 02 — Roteamento Dinâmico, Tolerância a Falhas e Análise de Desempenho
 Programa de Pós-Graduação em Informática (PPCOMP) — IFES Campus Serra
 Autores: Alan Saar e Leonardo Herkenhoff
 
 Módulo: topo_discover.py
 Descrição:
     Aplicação controladora desenvolvida no framework Ryu operando sobre OpenFlow 1.3.
-    Responsável pela descoberta e mapeamento dinâmico da topologia física e dos hosts:
-      1. Descoberta de switches e enlaces inter-switch via pacotes LLDP injetados pelo
-         módulo de topologia do Ryu (ativado com a flag '--observe-links').
-      2. Descoberta passiva de hosts através da interceptação de pacotes Gratuitous ARP (GARP)
-         desviados para o controlador via OpenFlow Packet-In.
-      3. Consolidação e exibição em tempo real da topologia da rede no console.
-
-Analogia Pedagógica ("O Galpão e os Funcionários"):
-    - O Controlador Ryu representa o Gerente Geral sentado na central de monitoramento.
-    - Cada switch OVS representa um funcionário (ex: Luiz no Switch 1, Flávio no Switch 2)
-      em uma sala de triagem com portas numeradas, sem autonomia para rotear.
-    - A flag '--observe-links' acorda a equipe de mensageiros do Ryu, que injeta bilhetinhos
-      coloridos (pacotes LLDP) pelas portas para que Luiz jogue no tubo e Flávio receba
-      e avise o Gerente (OFP Packet-In).
-    - O Gratuitous ARP é o cartão de visitas entregue pelo visitante (Host) na recepção
-      de uma sala, que o funcionário imediatamente encaminha ao Gerente para cadastro.
+    Evolui a descoberta dinâmica do Trabalho 01 para suportar modelagem em grafo
+    direcionado (NetworkX) e cálculo de rotas OSPF e ECMP:
+      1. Descoberta de switches e enlaces inter-switch via pacotes LLDP ('--observe-links').
+      2. Descoberta passiva de hosts via interceptação de pacotes ARP (Packet-In).
+      3. Manutenção em tempo real de um grafo direcionado NetworkX (nx.DiGraph)
+         armazenando as portas de saída/entrada em cada aresta direcionada.
+      4. Cálculo de rotas via OSPF (primeiro menor caminho) e ECMP (todos os menores
+         caminhos com seleção determinística por função de hash inteira).
 """
+
+import os
+import zlib
+import networkx as nx
 
 from ryu.base import app_manager
 from ryu.controller import ofp_event
@@ -35,9 +31,35 @@ from ryu.topology.api import get_switch, get_link
 from ryu.lib.packet import packet, arp, ethernet
 
 
+def get_route_ecmp(switch_in, switch_out, paths):
+    """
+    Seleciona um caminho dentre todos os menores caminhos disponíveis (ECMP)
+    por meio de uma função de hash inteira sobre o par (switch_in, switch_out).
+
+    Parâmetros:
+      - switch_in: identificador (DPID) do switch de origem.
+      - switch_out: identificador (DPID) do switch de destino.
+      - paths: iterável ou lista de caminhos (cada caminho é uma lista de DPIDs).
+
+    Retorna:
+      - Lista de DPIDs representando o caminho escolhido, ou None se não houver caminhos.
+    """
+    paths_list = list(paths) if paths else []
+    path = None
+    if paths_list:
+        # CRC32 gera um inteiro determinístico entre execuções (ao contrário de hash()
+        # em strings, que varia com PYTHONHASHSEED) e evita colisões triviais da soma
+        # (ex: switch 1 + 4 == switch 2 + 3).
+        key = f"{switch_in}->{switch_out}".encode("utf-8")
+        hash_val = zlib.crc32(key)
+        choice = hash_val % len(paths_list)
+        path = sorted(paths_list)[choice]
+    return path
+
+
 class TopoDiscover(app_manager.RyuApp):
     """
-    Controlador Ryu para Descoberta Dinâmica de Topologias SDN.
+    Controlador Ryu para Descoberta Dinâmica e Roteamento (OSPF / ECMP) em SDN.
     Opera estritamente sob a especificação OpenFlow versão 1.3.
     """
     OFP_VERSIONS = [ofproto_v1_3.OFP_VERSION]
@@ -47,8 +69,24 @@ class TopoDiscover(app_manager.RyuApp):
         # Referência da aplicação para consulta nas APIs de topologia do Ryu
         self.topology_api_app = self
 
-        # Estruturas de dados internas para consolidação do grafo da rede:
-        # self.switches: Lista de DPIDs (Datapath IDs) dos switches ativos
+        # Método de roteamento padrão configurável via variável de ambiente ROUTING_METHOD
+        # Valores suportados: 'ospf' (padrão) ou 'ecmp'
+        self.routing_method = os.environ.get("ROUTING_METHOD", "ospf").strip().lower()
+        if self.routing_method not in ("ospf", "ecmp"):
+            raise ValueError(
+                f"Método de roteamento inválido: '{self.routing_method}'. Use 'ospf' ou 'ecmp'."
+            )
+
+        # Grafo direcionado NetworkX representando a topologia física em tempo real:
+        # - Nós: DPIDs inteiros dos switches ativos (ex: 1, 2, ..., 9)
+        # - Arestas direcionadas (u -> v): carregam {'port': porta_saida_em_u, 'dst_port': porta_entrada_em_v}
+        self.graph = nx.DiGraph()
+
+        # Registro de datapaths conectados: {dpid: datapath}
+        self.datapaths = {}
+
+        # Estruturas de dados auxiliares para exibição e acompanhamento da topologia:
+        # self.switches: Lista ordenada de DPIDs (Datapath IDs) dos switches ativos
         self.switches = []
         # self.links: Lista de tuplas com enlaces direcionados (src_dpid, dst_dpid, src_port, dst_port)
         self.links = []
@@ -57,6 +95,11 @@ class TopoDiscover(app_manager.RyuApp):
 
         # Contador de atualizações da topologia para log limpo
         self.topology_version = 0
+
+        self.logger.info(
+            "[Init] Controlador iniciado | Roteamento padrão: %s",
+            self.routing_method.upper()
+        )
 
     # =========================================================================
     # 1. Fase de Handshake e Instalação da Regra Table-Miss (OpenFlow 1.3)
@@ -78,6 +121,10 @@ class TopoDiscover(app_manager.RyuApp):
         datapath = msg.datapath
         ofproto = datapath.ofproto
         parser = datapath.ofproto_parser
+
+        # Registra o datapath e garante a presença do switch no grafo NetworkX
+        self.datapaths[datapath.id] = datapath
+        self.graph.add_node(datapath.id)
 
         # Cria uma regra de match vazia (corresponde a absolutamente qualquer pacote)
         match = parser.OFPMatch()
@@ -118,19 +165,75 @@ class TopoDiscover(app_manager.RyuApp):
         datapath.send_msg(mod)
 
     # =========================================================================
-    # 2. Descoberta de Switches e Enlaces Inter-Switch (LLDP)
+    # 2. Descoberta de Switches, Enlaces (LLDP) e Sincronização do Grafo NetworkX
     # =========================================================================
+    def _sync_graph_switches(self, active_switches):
+        """
+        Sincroniza o conjunto de nós do grafo direcionado self.graph com os
+        switches atualmente ativos na rede.
+        """
+        active_set = set(active_switches)
+        current_set = set(self.graph.nodes())
+
+        for dpid in active_set - current_set:
+            self.graph.add_node(dpid)
+        for dpid in current_set - active_set:
+            self.graph.remove_node(dpid)
+            self.datapaths.pop(dpid, None)
+
+    def _sync_graph_links(self, active_links):
+        """
+        Sincroniza as arestas direcionadas de self.graph com os enlaces ativos.
+        Cada aresta u -> v armazena:
+          - port: porta física de saída no switch u (necessária para OFPActionOutput)
+          - dst_port: porta física de chegada no switch v
+        """
+        active_edges = {}
+        for src_dpid, dst_dpid, src_port, dst_port in active_links:
+            active_edges[(src_dpid, dst_dpid)] = {
+                'port': src_port,
+                'dst_port': dst_port,
+            }
+
+        # Remove arestas que não existem mais
+        for u, v in list(self.graph.edges()):
+            if (u, v) not in active_edges:
+                self.graph.remove_edge(u, v)
+
+        # Adiciona ou atualiza atributos das arestas ativas
+        for (u, v), attrs in active_edges.items():
+            self.graph.add_edge(u, v, port=attrs['port'], dst_port=attrs['dst_port'])
+
     @set_ev_cls(event.EventSwitchEnter)
     def _event_switch_enter_handler(self, ev):
         """
         Disparado quando um novo switch é detectado pelo subsistema de topologia do Ryu.
         """
         switch_list = get_switch(self.topology_api_app, None)
+        for sw in switch_list:
+            self.datapaths[sw.dp.id] = sw.dp
+
         novos_switches = sorted([switch.dp.id for switch in switch_list])
 
         if novos_switches != self.switches:
             self.switches = novos_switches
+            self._sync_graph_switches(self.switches)
             self.logger.info("[Topologia] Switches ativos atualizados: %s (Total: %d)",
+                             [f"s{dpid}" for dpid in self.switches], len(self.switches))
+            self.print_full_topology()
+
+    @set_ev_cls(event.EventSwitchLeave)
+    def _event_switch_leave_handler(self, ev):
+        """
+        Disparado quando um switch se desconecta da rede.
+        """
+        switch_list = get_switch(self.topology_api_app, None)
+        novos_switches = sorted([switch.dp.id for switch in switch_list])
+
+        if novos_switches != self.switches:
+            self.switches = novos_switches
+            self._sync_graph_switches(self.switches)
+            self.logger.info("[Topologia] Switch desconectado. Ativos: %s (Total: %d)",
                              [f"s{dpid}" for dpid in self.switches], len(self.switches))
             self.print_full_topology()
 
@@ -148,12 +251,84 @@ class TopoDiscover(app_manager.RyuApp):
 
         if set(novos_links) != set(self.links):
             self.links = novos_links
+            self._sync_graph_links(self.links)
             self.logger.info("[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: %d",
                              len(self.links))
             self.print_full_topology()
 
+    @set_ev_cls(event.EventLinkDelete)
+    def _event_link_delete_handler(self, ev):
+        """
+        Disparado pelo subsistema de topologia do Ryu quando um enlace inter-switch
+        deixa de responder via LLDP.
+        """
+        link_list = get_link(self.topology_api_app, None)
+        novos_links = [
+            (link.src.dpid, link.dst.dpid, link.src.port_no, link.dst.port_no)
+            for link in link_list
+        ]
+
+        if set(novos_links) != set(self.links):
+            self.links = novos_links
+            self._sync_graph_links(self.links)
+            self.logger.info("[Topologia] Enlace removido via LLDP! Total de enlaces unidirecionais: %d",
+                             len(self.links))
+            self.print_full_topology()
+
     # =========================================================================
-    # 3. Descoberta de Hosts via Gratuitous ARP (Packet-In)
+    # 3. Algoritmos de Roteamento sobre o Grafo NetworkX (OSPF e ECMP)
+    # =========================================================================
+    def find_route(self, switch_in, switch_out, method=None):
+        """
+        Calcula a rota entre o switch de origem (switch_in) e o switch de destino
+        (switch_out) sobre o grafo direcionado self.graph.
+
+        Parâmetros:
+          - switch_in: DPID do switch de entrada (origem).
+          - switch_out: DPID do switch de saída (destino).
+          - method: 'ospf' (primeiro menor caminho) ou 'ecmp' (múltiplos menores
+                    caminhos com seleção por hash). Se omitido, usa self.routing_method.
+
+        Retorna:
+          - Lista ordenada de DPIDs [switch_in, ..., switch_out] ou None se não
+            houver caminho válido no grafo.
+        """
+        routing = (method or self.routing_method).strip().lower()
+        if routing not in ("ospf", "ecmp"):
+            raise ValueError(
+                f"Método de roteamento inválido: '{routing}'. Use 'ospf' ou 'ecmp'."
+            )
+
+        if switch_in not in self.graph or switch_out not in self.graph:
+            self.logger.warning(
+                "[Roteamento] Switch não encontrado no grafo (origem=%s, destino=%s).",
+                switch_in, switch_out
+            )
+            return None
+
+        if switch_in == switch_out:
+            return [switch_in]
+
+        try:
+            if routing == "ospf":
+                # OSPF: seleciona o primeiro menor caminho encontrado no grafo
+                return nx.shortest_path(self.graph, source=switch_in, target=switch_out)
+
+            # ECMP: enumera todos os menores caminhos de custo igual e escolhe via hash
+            all_paths = list(
+                nx.all_shortest_paths(self.graph, source=switch_in, target=switch_out)
+            )
+            return get_route_ecmp(switch_in, switch_out, all_paths)
+
+        except nx.NetworkXNoPath:
+            self.logger.warning(
+                "[Roteamento] Sem caminho disponível entre s%s e s%s no grafo atual.",
+                switch_in, switch_out
+            )
+            return None
+
+    # =========================================================================
+    # 4. Descoberta de Hosts via Gratuitous ARP (Packet-In)
     # =========================================================================
     @set_ev_cls(ofp_event.EventOFPPacketIn, MAIN_DISPATCHER)
     def _packet_in_handler(self, ev):
@@ -203,12 +378,12 @@ class TopoDiscover(app_manager.RyuApp):
                 self.print_full_topology()
 
     # =========================================================================
-    # 4. Impressão Amigável e Consolidada da Topologia Completa
+    # 5. Impressão Amigável e Consolidada da Topologia Completa
     # =========================================================================
     def print_full_topology(self):
         """
         Imprime no terminal uma visão consolidada, formatada e legível da topologia completa,
-        contendo switches ativos, enlaces inter-switch e hosts mapeados.
+        contendo switches ativos, enlaces inter-switch, grafo NetworkX e hosts mapeados.
         """
         self.topology_version += 1
 
@@ -227,7 +402,14 @@ class TopoDiscover(app_manager.RyuApp):
         lines = []
         lines.append("")
         lines.append(sep)
-        lines.append(f"  TOPOLOGIA MAPEADA PELO RYU (Atualização #{self.topology_version})")
+        lines.append(
+            f"  TOPOLOGIA MAPEADA PELO RYU (Atualização #{self.topology_version} | "
+            f"Roteamento: {self.routing_method.upper()})"
+        )
+        lines.append(
+            f"  Grafo NetworkX (DiGraph): {self.graph.number_of_nodes()} nós, "
+            f"{self.graph.number_of_edges()} arestas direcionadas"
+        )
         lines.append(sep)
 
         # Seção 1: Switches
