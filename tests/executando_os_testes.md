@@ -1,0 +1,135 @@
+# Guia de Execução dos Testes — Trabalho SDN 02
+
+Este guia reúne todos os pré-requisitos, comandos e saídas esperadas para executar os testes automatizados do projeto (unitários em memória e integração real com **Mininet + Open vSwitch + Ryu**).
+
+---
+
+## 1. Pré-requisitos do Ambiente (Arch Linux)
+
+### 1.1. Ambiente virtual do Ryu (`.venv-ryu`)
+Os testes unitários e o controlador `topo_discover.py` rodam em Python 3.9 isolado (gerenciado via `uv`). Caso ainda não tenha criado `.venv-ryu`:
+
+```bash
+uv venv --python 3.9 .venv-ryu
+uv pip install --python .venv-ryu/bin/python "setuptools<58" wheel
+uv pip install --python .venv-ryu/bin/python --no-build-isolation \
+    "eventlet==0.30.2" "dnspython<2.0.0" "ryu==4.34" networkx
+```
+
+Valide o ambiente:
+```bash
+.venv-ryu/bin/ryu-manager --version
+# Esperado: ryu-manager 4.34
+```
+
+### 1.2. Serviços do Open vSwitch (obrigatório para testes no Mininet)
+No Arch Linux, o serviço `ovs-vswitchd` pode estar parado após reiniciar a máquina. Antes de rodar qualquer teste com Mininet, inicie o banco e o daemon do Open vSwitch:
+
+```bash
+sudo systemctl start ovsdb-server ovs-vswitchd
+```
+
+> **Opcional:** para iniciar automaticamente com o sistema operacional:
+> ```bash
+> sudo systemctl enable --now ovs-vswitchd
+> ```
+
+Verifique se estão ativos:
+```bash
+sudo systemctl status ovsdb-server ovs-vswitchd --no-pager
+sudo ovs-vsctl show
+```
+
+---
+
+## 2. Testes Unitários (Sem `sudo`, Sem Mininet)
+
+Os testes unitários rodam integralmente em memória usando `.venv-ryu/bin/python` e o módulo padrão `unittest`:
+
+* **`tests/test_routing.py` (18 testes):** valida `get_route_ecmp()`, sincronização do `nx.DiGraph` (portas assimétricas, remoção de enlaces/switches), casos de borda de `find_route()`, OSPF vs. ECMP e desvio no grafo nas topologias **Spine-Leaf** e **Torus 3×3**.
+* **`tests/test_forwarding.py` (9 testes):** usa `FakeDatapath` + parser oficial `ofproto_v1_3_parser` para validar `install_path()` em ordem reversa, match `(ipv4_src, ipv4_dst)`, aprendizado seguro em portas de borda, ARP Proxy, flood sem loops em portas de borda, instalação bidirecional IPv4 e descarte de LLDP/IPv6.
+
+### Rodar todos os testes unitários (27 testes)
+```bash
+.venv-ryu/bin/python -m unittest discover -s tests -v
+```
+
+### Rodar apenas uma suíte específica
+```bash
+# Apenas grafo e roteamento (Passo 1)
+.venv-ryu/bin/python -m unittest tests/test_routing.py -v
+
+# Apenas install_path, ARP Proxy e encaminhamento IPv4 (Passo 3)
+.venv-ryu/bin/python -m unittest tests/test_forwarding.py -v
+```
+
+**Resultado esperado:** `Ran 27 tests in ~0.01s — OK`.
+
+---
+
+## 3. Testes de Integração Real no Mininet + Ryu (Com `sudo`)
+
+O script `tests/test_mininet_connectivity.py` automatiza todo o ciclo:
+1. Limpa resíduos anteriores do Mininet (`cleanup()`).
+2. Sobe o controlador real `.venv-ryu/bin/ryu-manager --observe-links topo_discover.py` com `ROUTING_METHOD=<ospf|ecmp>`.
+3. Instancia no Mininet a topologia escolhida (`spineleaf` ou `torus`) com switches OpenFlow 1.3 e desabilita IPv6.
+4. Aguarda a convergência completa do grafo NetworkX via LLDP (`8 nós / 24 arestas` no Spine-Leaf; `9 nós / 36 arestas` no Torus 3×3).
+5. Executa a **Fase 1** (`net.pingAll()` + contagem real de fluxos via `ovs-ofctl dump-flows`) e, opcionalmente, a **Fase 2** (`--test-failover`, derrubando o enlace do Experimento 2).
+6. Encerra o Mininet e o Ryu de forma limpa ao final.
+
+### 3.1. Fase 1 — Conectividade Normal e Comparação OSPF vs. ECMP (Valida Passo 3)
+
+```bash
+# Spine-Leaf com OSPF (tende a concentrar fluxos em um único Spine)
+sudo python3 tests/test_mininet_connectivity.py --topology spineleaf --routing ospf
+
+# Spine-Leaf com ECMP (distribuição exata 15/15 entre s1 e s2)
+sudo python3 tests/test_mininet_connectivity.py --topology spineleaf --routing ecmp
+
+# Torus 3x3 com OSPF ou ECMP (180 regras IPv4 nos 9 switches)
+sudo python3 tests/test_mininet_connectivity.py --topology torus --routing ospf
+sudo python3 tests/test_mininet_connectivity.py --topology torus --routing ecmp
+```
+
+**Resultados esperados na Fase 1:**
+* `Grafo direcionado NetworkX 100% descoberto via LLDP!`
+* `Perda total no pingAll: 0.0%` (sem tempestade de broadcast em topologias com ciclos).
+* **Spine-Leaf:**
+  * **OSPF:** forte desbalanceamento nos Spines (ex.: `s1: 25 | s2: 5` ou `30 | 0`, variando conforme a ordem de chegada dos pacotes LLDP).
+  * **ECMP:** balanceamento determinístico exato `s1: 15 | s2: 15` (imune à ordem de chegada LLDP graças ao `sorted()` + `CRC32`).
+* **Torus 3×3:** total exato de `180` regras IPv4 nos 9 switches (`36 pares × 2 switches` nos 1-salto + `36 pares × 3 switches` nos 2-saltos).
+
+### 3.2. Fase 2 — Teste de Queda de Enlace (`--test-failover`)
+
+Derruba o enlace oficial do Experimento 2 (`s4 <-> s5` no Torus 3×3; `s3 <-> s1` no Spine-Leaf) e testa imediatamente a conectividade pós-falha:
+
+```bash
+# Torus 3x3: derruba s4 <-> s5 e testa h4 <-> h5
+sudo python3 tests/test_mininet_connectivity.py --topology torus --routing ospf --test-failover
+sudo python3 tests/test_mininet_connectivity.py --topology torus --routing ecmp --test-failover
+
+# Spine-Leaf: derruba s3 <-> s1 e testa h3 -> h4..h8
+sudo python3 tests/test_mininet_connectivity.py --topology spineleaf --routing ospf --test-failover
+sudo python3 tests/test_mininet_connectivity.py --topology spineleaf --routing ecmp --test-failover
+```
+
+**Comportamento esperado na Fase 2:**
+* **Antes do Passo 5 (sem `EventOFPPortStatus` + `OFPFC_DELETE`):** **FALHA esperada (RED)** com `100%` de perda de pacotes nos fluxos que passavam pelo enlace derrubado; o script imprime a regra obsoleta ainda presa na Flow Table do switch OVS apontando para a porta caída (*efeito buraco negro*).
+* **Após o Passo 5 (com `EventOFPPortStatus` + `OFPFC_DELETE`):** **PASSA (GREEN)** com `0%` de perda pós-falha, comprovando a limpeza imediata de fluxos rompidos e o recálculo automático de rotas.
+
+---
+
+## 4. Inspeção de Logs e Solução de Problemas
+
+* **Log completo do Ryu da última execução do Mininet:**
+  ```bash
+  cat /tmp/ryu_mininet_test.log
+  ```
+* **Erro `unix:/run/openvswitch/db.sock: database connection failed`:**
+  Os daemons do Open vSwitch estão parados. Execute `sudo systemctl start ovsdb-server ovs-vswitchd`.
+* **Resíduos de uma execução interrompida com `Ctrl+C`:**
+  ```bash
+  sudo mn -c
+  ```
+* **Aviso `egrep: warning: egrep is obsolescent; using grep -E`:**
+  É um aviso inofensivo emitido internamente pelo script `mn -c` / `cleanup()` do próprio Mininet em sistemas com GNU grep recente e não afeta os testes.
