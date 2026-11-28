@@ -19,6 +19,10 @@ Descrição:
          caminhos com seleção determinística por função de hash inteira).
       5. Instalação proativa de regras de fluxo IPv4 ponta a ponta via install_path()
          e add_flow() (OpenFlow 1.3) em todos os switches do caminho.
+      6. Tolerância a falhas em tempo real via EventOFPPortStatus: ao detectar porta DOWN,
+         remove imediatamente o enlace rompido do grafo NetworkX, limpa cirurgicamente
+         os fluxos rompidos (OFPFC_DELETE) em todos os switches da rota antiga e permite
+         o recálculo imediato de rotas alternativas.
 
 Analogia Pedagógica ("O Galpão e os Funcionários" — Evolução para o Trabalho 02):
     - O Controlador Ryu é o Gerente Geral na torre de controle, agora com um mapa
@@ -38,6 +42,12 @@ Analogia Pedagógica ("O Galpão e os Funcionários" — Evolução para o Traba
       frente, do destino até a origem — e dita a ordem permanente na prancheta (OFPFlowMod):
       "toda carta de 10.0.0.1 para 10.0.0.5, jogue direto no tubo X!". Depois disso, as
       próximas cartas voam pelos tubos na velocidade máxima sem incomodar o Gerente.
+    - EventOFPPortStatus + OFPFC_DELETE (Tolerância a Falhas): se o tubo entre duas salas
+      arrebentar no meio do expediente, o funcionário avisa o Gerente na mesma hora pelo
+      rádio (PortStatus). O Gerente risca aquele tubo do mapa (remove a aresta do DiGraph)
+      e manda apagar da prancheta de TODOS os funcionários afetados (OFPFC_DELETE) as
+      ordens que passavam por aquele tubo quebrado. Na carta seguinte, o funcionário pede
+      nova instrução e o Gerente calcula imediatamente uma rota alternativa intacta!
 """
 
 import os
@@ -121,6 +131,17 @@ class TopoDiscover(app_manager.RyuApp):
         # Usado para distinguir portas de tronco (switch-switch) de portas de borda (switch-host),
         # evitando aprender hosts em portas de tronco e garantindo ARP sem loops.
         self.inter_switch_ports = set()
+
+        # Registro de fluxos IPv4 ativos instalados via install_path():
+        # {(src_ip, dst_ip): [dpid_1, dpid_2, ..., dpid_k]}
+        # Permite remoção cirúrgica (OFPFC_DELETE) em TODOS os switches de um fluxo
+        # rompido — inclusive switches a montante que não tocam diretamente o cabo caído —
+        # sem interromper fluxos saudáveis em outros enlaces.
+        self.installed_flows = {}
+
+        # Conjunto de portas reportadas como DOWN via EventOFPPortStatus: {(dpid, port_no)}
+        # Impede que o cache LLDP de get_link() reintroduza uma aresta caída antes do timeout LLDP.
+        self.down_ports = set()
 
         # Prioridades padronizadas na Flow Table 0 (OpenFlow 1.3)
         self.PRIORITY_TABLE_MISS = 0
@@ -235,6 +256,38 @@ class TopoDiscover(app_manager.RyuApp):
         mod = parser.OFPFlowMod(**kwargs)
         datapath.send_msg(mod)
 
+    def delete_flow(self, datapath, match, out_port=None):
+        """
+        Remove regras de fluxo da Flow Table 0 do switch via OFPFlowMod com
+        comando OFPFC_DELETE (OpenFlow 1.3).
+
+        Conceito Pedagógico (Por que OFPFC_DELETE é obrigatório em falhas?):
+            Atualizar apenas o grafo NetworkX no controlador NÃO basta quando um
+            cabo cai: as regras antigas gravadas na Flow Table do switch continuam
+            ativas (especialmente com idle_timeout=0), jogando pacotes em direção à
+            porta morta ("buraco negro").
+            O comando OFPFC_DELETE (não-estrito) remove todas as regras da Tabela 0
+            cujo match seja igual ou mais específico que `match` e cuja ação saia por
+            `out_port` (ou qualquer porta se `out_port=OFPP_ANY`):
+              - Match com eth_type=IPv4 (0x0800) remove SOMENTE regras IPv4,
+                preservando intactas as regras Table-Miss (vazia, prioridade 0)
+                e ARP intercept (eth_type=0x0806, prioridade 10).
+              - No OpenFlow 1.3 é obrigatório informar `out_group=OFPG_ANY` para
+                que o switch case regras que não usam Group Tables.
+        """
+        ofproto = datapath.ofproto
+        parser = datapath.ofproto_parser
+
+        mod = parser.OFPFlowMod(
+            datapath=datapath,
+            table_id=0,
+            command=ofproto.OFPFC_DELETE,
+            out_port=ofproto.OFPP_ANY if out_port is None else out_port,
+            out_group=ofproto.OFPG_ANY,
+            match=match
+        )
+        datapath.send_msg(mod)
+
     def _send_packet_out(self, datapath, out_port, data, in_port=None):
         """
         Envia um pacote diretamente pelo plano de dados de um switch via OFPPacketOut.
@@ -289,7 +342,12 @@ class TopoDiscover(app_manager.RyuApp):
             (ligam hosts finais).
         """
         active_edges = {}
+        filtered_links = []
         for src_dpid, dst_dpid, src_port, dst_port in active_links:
+            # Ignora qualquer enlace cuja porta de origem ou destino esteja marcada como DOWN
+            if (src_dpid, src_port) in self.down_ports or (dst_dpid, dst_port) in self.down_ports:
+                continue
+            filtered_links.append((src_dpid, dst_dpid, src_port, dst_port))
             active_edges[(src_dpid, dst_dpid)] = {
                 'port': src_port,
                 'dst_port': dst_port,
@@ -306,7 +364,7 @@ class TopoDiscover(app_manager.RyuApp):
 
         # Atualiza o conjunto de portas inter-switch (troncos) conhecidas via LLDP
         ports = set()
-        for src_dpid, dst_dpid, src_port, dst_port in active_links:
+        for src_dpid, dst_dpid, src_port, dst_port in filtered_links:
             ports.add((src_dpid, src_port))
             ports.add((dst_dpid, dst_port))
         self.inter_switch_ports = ports
@@ -537,6 +595,9 @@ class TopoDiscover(app_manager.RyuApp):
                 hard_timeout=hard_timeout
             )
 
+        # Registra a rota instalada para eventual limpeza cirúrgica via OFPFC_DELETE em falhas
+        self.installed_flows[(src_ip, dst_ip)] = list(path)
+
         self.logger.info(
             "[InstallPath] Fluxo %s -> %s instalado (%s): %s",
             src_ip, dst_ip, self.routing_method.upper(),
@@ -546,7 +607,168 @@ class TopoDiscover(app_manager.RyuApp):
         return hop_instructions[0][1]
 
     # =========================================================================
-    # 5. Tratamento de Pacotes (ARP Proxy Sem Loops + Encaminhamento IPv4)
+    # 5. Tolerância a Falhas em Tempo Real (EventOFPPortStatus + OFPFC_DELETE)
+    # =========================================================================
+    def _path_uses_edge(self, path, u, v):
+        """
+        Retorna True se a rota `path` atravessa a aresta física {u, v} em qualquer
+        um dos dois sentidos (u -> v ou v -> u).
+        """
+        for a, b in zip(path, path[1:]):
+            if (a == u and b == v) or (a == v and b == u):
+                return True
+        return False
+
+    def _purge_flows_for_broken_link(self, u, v, port_u=None, port_v=None):
+        """
+        Remove via OFPFC_DELETE todos os fluxos IPv4 que atravessavam o enlace
+        rompido {u, v}, em TODOS os switches ao longo de cada rota afetada.
+
+        Conceito Pedagógico (Por que limpar TAMBÉM switches a montante?):
+            Considere no Spine-Leaf o fluxo h4 -> h3 pela rota [s4 -> s1 -> s3].
+            Quando o cabo s3 <-> s1 cai, o cabo s4 <-> s1 continua de pé!
+            Se enviássemos OFPFC_DELETE apenas para s1 e s3, o switch a montante s4
+            continuaria enviando pacotes de h4 -> h3 para s1, criando desvios ineficientes
+            ou até loops de encaminhamento (s4 <-> s1).
+            Como mantemos `self.installed_flows`, localizamos cirurgicamente todos os
+            fluxos que passavam por {u, v} e enviamos OFPFC_DELETE para TODOS os
+            switches da rota antiga (inclusive s4), mantendo fluxos saudáveis intactos.
+            Como rede de segurança adicional, também limpamos nos extremos (u, v)
+            qualquer regra IPv4 que apontasse para a porta caída (`out_port`).
+        """
+        affected_flows = [
+            (flow_key, list(path))
+            for flow_key, path in list(self.installed_flows.items())
+            if self._path_uses_edge(path, u, v)
+        ]
+
+        for (src_ip, dst_ip), old_path in affected_flows:
+            for sw_dpid in old_path:
+                dp = self.datapaths.get(sw_dpid)
+                if dp is None:
+                    continue
+                parser = dp.ofproto_parser
+                match = parser.OFPMatch(
+                    eth_type=ether_types.ETH_TYPE_IP,
+                    ipv4_src=src_ip,
+                    ipv4_dst=dst_ip
+                )
+                self.delete_flow(dp, match=match)
+            self.installed_flows.pop((src_ip, dst_ip), None)
+
+        # Rede de segurança: purga nas duas pontas qualquer regra IPv4 que ainda saia pela porta caída
+        for sw_dpid, broken_port in ((u, port_u), (v, port_v)):
+            if broken_port is None:
+                continue
+            dp = self.datapaths.get(sw_dpid)
+            if dp is None:
+                continue
+            parser = dp.ofproto_parser
+            match_ip = parser.OFPMatch(eth_type=ether_types.ETH_TYPE_IP)
+            self.delete_flow(dp, match=match_ip, out_port=broken_port)
+
+        return len(affected_flows)
+
+    @set_ev_cls(ofp_event.EventOFPPortStatus, MAIN_DISPATCHER)
+    def _port_status_handler(self, ev):
+        """
+        Reage instantaneamente a mudanças físicas/administrativas de porta nos switches
+        (OFPT_PORT_STATUS — OpenFlow 1.3).
+
+        Conceito Pedagógico (Reação Instantânea vs. Timeout LLDP):
+            O evento EventLinkDelete (módulo de topologia do Ryu) depende da expiração
+            de pacotes LLDP, o que pode levar vários segundos. Já o EventOFPPortStatus
+            é disparado pelo próprio switch OVS no instante em que a interface cai
+            (ex.: `net.configLinkStatus('s4', 's5', 'down')`).
+            Ao detectar porta DOWN (OFPPR_DELETE, OFPPC_PORT_DOWN ou OFPPS_LINK_DOWN):
+              1. Marca a porta em `self.down_ports`.
+              2. Remove imediatamente AMBOS os sentidos (u -> v e v -> u) do grafo
+                 `self.graph` (evitando instalar rota de volta sobre o cabo morto).
+              3. Limpa os fluxos rompidos via `OFPFC_DELETE` em toda a rota afetada.
+              4. O próximo pacote de cada fluxo cai em Table-Miss, dispara `find_route()`
+                 no grafo atualizado e reconverge imediatamente por um caminho íntegro.
+        """
+        msg = ev.msg
+        datapath = msg.datapath
+        dpid = datapath.id
+        ofproto = datapath.ofproto
+        reason = msg.reason
+        desc = msg.desc
+        port_no = desc.port_no
+
+        # Ignora portas reservadas (ex.: OFPP_LOCAL)
+        if port_no > ofproto.OFPP_MAX:
+            return
+
+        is_port_down = (
+            reason == ofproto.OFPPR_DELETE
+            or bool(desc.config & ofproto.OFPPC_PORT_DOWN)
+            or bool(desc.state & ofproto.OFPPS_LINK_DOWN)
+        )
+
+        if not is_port_down:
+            if (dpid, port_no) in self.down_ports:
+                self.down_ports.discard((dpid, port_no))
+                self.logger.info(
+                    "[PortStatus] Porta UP restaurada em s%s:p%s. Aguardando LLDP redescobrir enlace.",
+                    dpid, port_no
+                )
+            return
+
+        # Registra a porta como DOWN para blindar o grafo contra cache LLDP obsoleto
+        self.down_ports.add((dpid, port_no))
+
+        # Localiza no grafo direcionado qual vizinho estava conectado a (dpid, port_no)
+        broken_neighbors = []
+        if dpid in self.graph:
+            for neighbor in list(self.graph.successors(dpid)):
+                edge_data = self.graph[dpid][neighbor]
+                if edge_data.get('port') == port_no:
+                    broken_neighbors.append((neighbor, edge_data.get('dst_port')))
+
+        if broken_neighbors:
+            for neighbor, dst_port in broken_neighbors:
+                # Remove ambos os sentidos da ligação física do grafo imediatamente
+                if self.graph.has_edge(dpid, neighbor):
+                    self.graph.remove_edge(dpid, neighbor)
+                if self.graph.has_edge(neighbor, dpid):
+                    self.graph.remove_edge(neighbor, dpid)
+
+                # Atualiza self.links e self.inter_switch_ports de forma consistente
+                self.links = [
+                    lk for lk in self.links
+                    if not (
+                        (lk[0] == dpid and lk[1] == neighbor)
+                        or (lk[0] == neighbor and lk[1] == dpid)
+                    )
+                ]
+                self.inter_switch_ports.discard((dpid, port_no))
+                if dst_port is not None:
+                    self.inter_switch_ports.discard((neighbor, dst_port))
+
+                purged = self._purge_flows_for_broken_link(
+                    dpid, neighbor, port_u=port_no, port_v=dst_port
+                )
+                self.logger.warning(
+                    "[Falha Detectada] Porta DOWN em s%s:p%s -> enlace s%s <-> s%s removido do grafo | "
+                    "%d fluxo(s) rompido(s) limpo(s) via OFPFC_DELETE.",
+                    dpid, port_no, dpid, neighbor, purged
+                )
+            self.print_full_topology()
+        else:
+            # Caso o lado oposto do cabo já tenha disparado o evento milissegundos antes
+            # (ou seja uma porta de borda), garante limpeza local de regras que saiam por port_no
+            parser = datapath.ofproto_parser
+            match_ip = parser.OFPMatch(eth_type=ether_types.ETH_TYPE_IP)
+            self.delete_flow(datapath, match=match_ip, out_port=port_no)
+            self.logger.info(
+                "[PortStatus] Porta DOWN em s%s:p%s (sem aresta ativa restante no grafo; "
+                "limpeza local OFPFC_DELETE aplicada).",
+                dpid, port_no
+            )
+
+    # =========================================================================
+    # 6. Tratamento de Pacotes (ARP Proxy Sem Loops + Encaminhamento IPv4)
     # =========================================================================
     def _register_host(self, ip_addr, mac_addr, dpid, port_no):
         """
@@ -781,7 +1003,7 @@ class TopoDiscover(app_manager.RyuApp):
             self._handle_ipv4(datapath, in_port, eth_pkt, ip_pkt, msg.data)
 
     # =========================================================================
-    # 6. Impressão Amigável e Consolidada da Topologia Completa
+    # 7. Impressão Amigável e Consolidada da Topologia Completa
     # =========================================================================
     def print_full_topology(self):
         """
