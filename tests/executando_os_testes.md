@@ -48,8 +48,9 @@ Os testes unitários rodam integralmente em memória usando `.venv-ryu/bin/pytho
 
 * **`tests/test_routing.py` (18 testes):** valida `get_route_ecmp()`, sincronização do `nx.DiGraph` (portas assimétricas, remoção de enlaces/switches), casos de borda de `find_route()`, OSPF vs. ECMP e desvio no grafo nas topologias **Spine-Leaf** e **Torus 3×3**.
 * **`tests/test_forwarding.py` (9 testes):** usa `FakeDatapath` + parser oficial `ofproto_v1_3_parser` para validar `install_path()` em ordem reversa, match `(ipv4_src, ipv4_dst)`, aprendizado seguro em portas de borda, ARP Proxy, flood sem loops em portas de borda, instalação bidirecional IPv4 e descarte de LLDP/IPv6.
+* **`tests/test_failover.py` (5 testes):** valida `delete_flow()` (campos obrigatórios OpenFlow 1.3 `OFPFC_DELETE` e `OFPG_ANY`), limpeza cirúrgica em switches a montante preservando fluxos saudáveis no Spine-Leaf (`s3 <-> s1`), reconvergência pelo anel no Torus 3×3 (`s4 <-> s5` → `[4, 6, 5]`) e blindagem `self.down_ports` contra cache LLDP obsoleto.
 
-### Rodar todos os testes unitários (27 testes)
+### Rodar todos os testes unitários (32 testes)
 ```bash
 .venv-ryu/bin/python -m unittest discover -s tests -v
 ```
@@ -61,9 +62,12 @@ Os testes unitários rodam integralmente em memória usando `.venv-ryu/bin/pytho
 
 # Apenas install_path, ARP Proxy e encaminhamento IPv4 (Passo 3)
 .venv-ryu/bin/python -m unittest tests/test_forwarding.py -v
+
+# Apenas tolerância a falhas: EventOFPPortStatus + OFPFC_DELETE (Passo 5)
+.venv-ryu/bin/python -m unittest tests/test_failover.py -v
 ```
 
-**Resultado esperado:** `Ran 27 tests in ~0.01s — OK`.
+**Resultado esperado:** `Ran 32 tests in ~0.01s — OK`.
 
 ---
 
@@ -113,9 +117,9 @@ sudo python3 tests/test_mininet_connectivity.py --topology spineleaf --routing o
 sudo python3 tests/test_mininet_connectivity.py --topology spineleaf --routing ecmp --test-failover
 ```
 
-**Comportamento esperado na Fase 2:**
-* **Antes do Passo 5 (sem `EventOFPPortStatus` + `OFPFC_DELETE`):** **FALHA esperada (RED)** com `100%` de perda de pacotes nos fluxos que passavam pelo enlace derrubado; o script imprime a regra obsoleta ainda presa na Flow Table do switch OVS apontando para a porta caída (*efeito buraco negro*).
-* **Após o Passo 5 (com `EventOFPPortStatus` + `OFPFC_DELETE`):** **PASSA (GREEN)** com `0%` de perda pós-falha, comprovando a limpeza imediata de fluxos rompidos e o recálculo automático de rotas.
+**Comportamento esperado na Fase 2 (com Passo 5 implementado):**
+* **PASSA (GREEN)** com `0%` de perda pós-falha em **todas** as 4 combinações (`torus`/`spineleaf` × `ospf`/`ecmp`), comprovando a remoção do enlace no grafo, a limpeza imediata de fluxos rompidos via `OFPFC_DELETE` e o recálculo automático de rotas alternativas.
+  * *(Historicamente, antes do commit do Passo 5, este mesmo comando falhava em RED com `100%` de perda e regra obsoleta presa no OVS — fluxo TDD completo.)*
 
 ---
 
