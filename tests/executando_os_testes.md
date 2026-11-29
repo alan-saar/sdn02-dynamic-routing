@@ -40,6 +40,19 @@ sudo systemctl status ovsdb-server ovs-vswitchd --no-pager
 sudo ovs-vsctl show
 ```
 
+### 1.3. Ferramentas de Estresse e Monitoramento (`iperf` e `bwm-ng`)
+Necessárias para executar os experimentos completos via `fctmain.py` (Passo 7):
+
+```bash
+sudo pacman -S iperf bwm-ng
+```
+
+Valide que ambas estão disponíveis no `PATH`:
+```bash
+iperf -v
+bwm-ng -V
+```
+
 ---
 
 ## 2. Testes Unitários (Sem `sudo`, Sem Mininet)
@@ -123,7 +136,55 @@ sudo python3 tests/test_mininet_connectivity.py --topology spineleaf --routing e
 
 ---
 
-## 4. Inspeção de Logs e Solução de Problemas
+## 4. Execução do Script Experimental Completo (`fctmain.py`)
+
+O script `fctmain.py` (Passo 7) executa a bancada científica completa com **TCLink** (`5 Mbps` nos enlaces inter-switch e `20 Mbps` no acesso dos hosts), `bwm-ng` em background (CSV a cada 500 ms com `-a 2`), estresse *all-to-all* com `iperf` e injeção cronometrada de falha no Experimento 2.
+
+### 4.1. Smoke Test Rápido (validação em ~5–10s antes da bateria oficial)
+Use blocos menores (`--size 1M`) e uma pasta temporária (`--output-dir /tmp/smoke_sdn`) para validar rapidamente o pipeline completo:
+
+```bash
+# Experimento 1 (FCT rápido) — Spine-Leaf + ECMP
+sudo python3 fctmain.py --topology spineleaf --routing ecmp --exp 1 --size 1M --output-dir /tmp/smoke_sdn
+
+# Experimento 2 (Falha rápida em t=3s) — Torus 3x3 + OSPF
+sudo python3 fctmain.py --topology torus --routing ospf --exp 2 --size 1M --fail-time 3 --output-dir /tmp/smoke_sdn
+```
+
+### 4.2. Execuções Oficiais (Bloco padrão `5M`, falha padrão em `12s`)
+Exemplos da interface oficial exigida no enunciado (salva artefatos em `resultados/`):
+
+```bash
+# Experimento 1 (FCT Clássico)
+sudo python3 fctmain.py --topology torus --routing ospf --exp 1
+sudo python3 fctmain.py --topology torus --routing ecmp --exp 1
+sudo python3 fctmain.py --topology spineleaf --routing ospf --exp 1
+sudo python3 fctmain.py --topology spineleaf --routing ecmp --exp 1
+
+# Experimento 2 (Reação a Falhas: s4<->s5 no Torus; s3<->s1 no Spine-Leaf)
+sudo python3 fctmain.py --topology torus --routing ospf --exp 2
+sudo python3 fctmain.py --topology torus --routing ecmp --exp 2
+sudo python3 fctmain.py --topology spineleaf --routing ospf --exp 2
+sudo python3 fctmain.py --topology spineleaf --routing ecmp --exp 2
+```
+
+> **Modo com controlador externo (opcional):** se preferir subir o Ryu manualmente em outro terminal (`ROUTING_METHOD=ecmp .venv-ryu/bin/ryu-manager --observe-links topo_discover.py`), o `fctmain.py` detecta automaticamente a porta `6633` aberta (ou pode ser forçado com `--external-controller`).
+
+### 4.3. Artefatos Gerados por Cenário (`resultados/`)
+Para cada execução `<topologia>_<roteamento>_exp<1|2>`:
+* `resultados/bwm_<cenário>.csv`: série temporal do `bwm-ng` (colunas 0=timestamp Unix, 1=interface `sX-ethY`, 2–4=`bytes/s`, 16–18=`bits/s`).
+* `resultados/summary_<cenário>.json`: resumo estruturado contendo `fct_seconds`, FCT individual de cada fluxo (`per_flow_fct`), `fail_unix_ts`/`fail_elapsed_s` (no Exp. 2) e o mapa `switch_interfaces` (`{"s1": ["s1-eth1", ...], ...}`).
+* `resultados/ryu_<cenário>.log`: log completo do controlador Ryu daquela execução.
+
+Inspeção rápida do resumo gerado:
+```bash
+cat resultados/summary_spineleaf_ecmp_exp1.json | head -n 30
+head -n 10 resultados/bwm_spineleaf_ecmp_exp1.csv
+```
+
+---
+
+## 5. Inspeção de Logs e Solução de Problemas
 
 * **Log completo do Ryu da última execução do Mininet:**
   ```bash
