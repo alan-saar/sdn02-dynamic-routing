@@ -62,8 +62,9 @@ Os testes unitários rodam integralmente em memória usando `.venv-ryu/bin/pytho
 * **`tests/test_routing.py` (18 testes):** valida `get_route_ecmp()`, sincronização do `nx.DiGraph` (portas assimétricas, remoção de enlaces/switches), casos de borda de `find_route()`, OSPF vs. ECMP e desvio no grafo nas topologias **Spine-Leaf** e **Torus 3×3**.
 * **`tests/test_forwarding.py` (9 testes):** usa `FakeDatapath` + parser oficial `ofproto_v1_3_parser` para validar `install_path()` em ordem reversa, match `(ipv4_src, ipv4_dst)`, aprendizado seguro em portas de borda, ARP Proxy, flood sem loops em portas de borda, instalação bidirecional IPv4 e descarte de LLDP/IPv6.
 * **`tests/test_failover.py` (5 testes):** valida `delete_flow()` (campos obrigatórios OpenFlow 1.3 `OFPFC_DELETE` e `OFPG_ANY`), limpeza cirúrgica em switches a montante preservando fluxos saudáveis no Spine-Leaf (`s3 <-> s1`), reconvergência pelo anel no Torus 3×3 (`s4 <-> s5` → `[4, 6, 5]`) e blindagem `self.down_ports` contra cache LLDP obsoleto.
+* **`tests/test_fctmain.py` (9 testes):** valida `parse_args()` (CLI obrigatória e defaults científicos), `get_topology_spec()` (integridade matemática do Torus 3×3 e Spine-Leaf via NetworkX), `build_bwm_ng_command()`, `summarize_flow_results()` e simulação completa de `run_all_to_all_iperf()` nos Experimentos 1 e 2.
 
-### Rodar todos os testes unitários (32 testes)
+### Rodar todos os testes unitários (41 testes)
 ```bash
 .venv-ryu/bin/python -m unittest discover -s tests -v
 ```
@@ -78,9 +79,12 @@ Os testes unitários rodam integralmente em memória usando `.venv-ryu/bin/pytho
 
 # Apenas tolerância a falhas: EventOFPPortStatus + OFPFC_DELETE (Passo 5)
 .venv-ryu/bin/python -m unittest tests/test_failover.py -v
+
+# Apenas script experimental fctmain.py (Passo 7)
+.venv-ryu/bin/python -m unittest tests/test_fctmain.py -v
 ```
 
-**Resultado esperado:** `Ran 32 tests in ~0.01s — OK`.
+**Resultado esperado:** `Ran 41 tests in ~0.4s — OK`.
 
 ---
 
@@ -151,7 +155,18 @@ sudo python3 fctmain.py --topology spineleaf --routing ecmp --exp 1 --size 1M --
 sudo python3 fctmain.py --topology torus --routing ospf --exp 2 --size 1M --fail-time 3 --output-dir /tmp/smoke_sdn
 ```
 
-### 4.2. Execuções Oficiais (Bloco padrão `5M`, falha padrão em `12s`)
+### 4.2. Bateria Automatizada das 8 Execuções (`run_experiments.sh`)
+O script `run_experiments.sh` orquestra automaticamente todos os **8 cenários** (`2 topologias × 2 roteamentos × 2 experimentos`), verifica `.venv-ryu`, `iperf`, `bwm-ng` e Open vSwitch, e imprime uma tabela comparativa final de FCT:
+
+```bash
+# Validação rápida das 8 rodadas (~1–2 min, bloco 1M, falha 3s, saída em /tmp/smoke_sdn)
+./run_experiments.sh --smoke
+
+# Coleta OFICIAL completa das 8 rodadas (~5–6 min, bloco 5M, falha 12s, saída em resultados/)
+./run_experiments.sh
+```
+
+### 4.3. Execuções Individuais Oficiais (Bloco padrão `5M`, falha padrão em `12s`)
 Exemplos da interface oficial exigida no enunciado (salva artefatos em `resultados/`):
 
 ```bash
@@ -170,7 +185,7 @@ sudo python3 fctmain.py --topology spineleaf --routing ecmp --exp 2
 
 > **Modo com controlador externo (opcional):** se preferir subir o Ryu manualmente em outro terminal (`ROUTING_METHOD=ecmp .venv-ryu/bin/ryu-manager --observe-links topo_discover.py`), o `fctmain.py` detecta automaticamente a porta `6633` aberta (ou pode ser forçado com `--external-controller`).
 
-### 4.3. Artefatos Gerados por Cenário (`resultados/`)
+### 4.4. Artefatos Gerados por Cenário (`resultados/`)
 Para cada execução `<topologia>_<roteamento>_exp<1|2>`:
 * `resultados/bwm_<cenário>.csv`: série temporal do `bwm-ng` (colunas 0=timestamp Unix, 1=interface `sX-ethY`, 2–4=`bytes/s`, 16–18=`bits/s`).
 * `resultados/summary_<cenário>.json`: resumo estruturado contendo `fct_seconds`, FCT individual de cada fluxo (`per_flow_fct`), `fail_unix_ts`/`fail_elapsed_s` (no Exp. 2) e o mapa `switch_interfaces` (`{"s1": ["s1-eth1", ...], ...}`).
