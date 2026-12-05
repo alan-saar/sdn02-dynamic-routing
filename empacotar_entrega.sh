@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Trabalho SDN 01 — Descoberta de Topologias de Rede com Mininet e Ryu
+# Trabalho SDN 02 — Roteamento Dinâmico, Tolerância a Falhas e Análise de Desempenho
 # Programa de Pós-Graduação em Informática (PPCOMP) — IFES Campus Serra
 # Autores: Alan Saar e Leonardo Herkenhoff
 #
 # Script: empacotar_entrega.sh
 # Objetivo:
-#   1. Recompilar o relatório em PDF (garantindo dados atualizados).
-#   2. Validar a presença de todos os códigos, topologias, imagens e logs.
+#   1. Regenerar os gráficos e recompilar o relatório técnico em PDF.
+#   2. Validar a presença de todos os códigos, testes, dados coletados,
+#      gráficos e relatório final exigidos pela especificação.
 #   3. Gerar o arquivo ZIP final para submissão no AVA / Moodle,
-#      excluindo ambientes virtuais (.venv), histórico git e caches.
+#      excluindo ambientes virtuais (.venv), devrefs, histórico git e caches.
 # ==============================================================================
 
 set -e
@@ -17,14 +18,14 @@ set -e
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$PROJECT_ROOT"
 
-ZIP_NAME="trab-sdn-01-alan-leonardo.zip"
+ZIP_NAME="trab-sdn-02-alan-leonardo.zip"
 ZIP_PATH="$PROJECT_ROOT/$ZIP_NAME"
 
 echo "===================================================================="
-echo "   Empacotador de Entrega — Trabalho SDN 01 (PPCOMP / IFES)        "
+echo "   Empacotador de Entrega — Trabalho SDN 02 (PPCOMP / IFES)        "
 echo "===================================================================="
 
-# 1. Recompila o relatório Typst para garantir que o PDF está na versão mais recente
+# 1. Recompila o relatório Typst para garantir que o PDF está atualizado
 echo "[1/4] Recompilando o relatório técnico em PDF..."
 ./gerar_relatorio.sh > /dev/null
 
@@ -39,20 +40,31 @@ echo ""
 echo "[2/4] Validando artefatos obrigatórios da entrega..."
 
 REQUIRED_FILES=(
-    "teste_topologia.py"
     "topo_discover.py"
+    "fctmain.py"
+    "plot_results.py"
     "export_topology_graph.py"
     "run_experiments.sh"
     "gerar_relatorio.sh"
+    "empacotar_entrega.sh"
     "README.md"
-    "topologias/topo_triangle.txt"
-    "topologias/topo_someloops.txt"
-    "relatorio/img/topo_triangle_networkx.png"
-    "relatorio/img/topo_someloops_networkx.png"
-    "relatorio/logs/mininet_triangle.log"
-    "relatorio/logs/ryu_triangle.log"
-    "relatorio/logs/mininet_someloops.log"
-    "relatorio/logs/ryu_someloops.log"
+    "tests/test_routing.py"
+    "tests/test_forwarding.py"
+    "tests/test_failover.py"
+    "tests/test_fctmain.py"
+    "tests/test_mininet_connectivity.py"
+    "tests/executando_os_testes.md"
+    "relatorio/img/topo_torus3x3_networkx.png"
+    "relatorio/img/topo_spineleaf_networkx.png"
+    "relatorio/img/fct_exp1_barras.png"
+    "relatorio/img/throughput_torus_ospf_exp1.png"
+    "relatorio/img/throughput_torus_ecmp_exp1.png"
+    "relatorio/img/throughput_spineleaf_ospf_exp1.png"
+    "relatorio/img/throughput_spineleaf_ecmp_exp1.png"
+    "relatorio/img/throughput_torus_ospf_exp2.png"
+    "relatorio/img/throughput_torus_ecmp_exp2.png"
+    "relatorio/img/throughput_spineleaf_ospf_exp2.png"
+    "relatorio/img/throughput_spineleaf_ecmp_exp2.png"
     "relatorio/relatorio.typ"
     "relatorio/relatorio.pdf"
 )
@@ -71,16 +83,18 @@ echo ""
 echo "[3/4] Criando arquivo ZIP da entrega ($ZIP_NAME)..."
 rm -f "$ZIP_PATH"
 
-# 4. Compactação seletiva (excluindo .venv, .git, caches e temporários)
+# 4. Compactação seletiva (excluindo .venv, devrefs, .git, caches e temporários)
 zip -r "$ZIP_PATH" \
-    teste_topologia.py \
     topo_discover.py \
+    fctmain.py \
+    plot_results.py \
     export_topology_graph.py \
     run_experiments.sh \
     gerar_relatorio.sh \
     empacotar_entrega.sh \
     README.md \
-    topologias/ \
+    tests/ \
+    resultados/ \
     relatorio/ \
     -x "*.venv*" \
     -x "*__pycache__*" \
@@ -101,6 +115,6 @@ echo "===================================================================="
 echo "1. Pacote ZIP:        $ZIP_PATH ($ZIP_SIZE)"
 echo "2. Relatório Técnico: relatorio/relatorio.pdf ($PDF_SIZE)"
 echo "===================================================================="
-echo "Para reenviar ou atualizar o pacote no futuro após qualquer edição,"
-echo "basta executar novamente: ./empacotar_entrega.sh"
+echo "Para atualizar o pacote após qualquer edição, execute novamente:"
+echo "    ./empacotar_entrega.sh"
 echo "===================================================================="

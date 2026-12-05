@@ -1,8 +1,8 @@
 #import "modelo/IFES-DOC/ifes-doc.typ": *
 
 #show: setup.with(
-  title: "Descoberta Dinâmica de Topologias em Redes Definidas por Software",
-  subtitle: "Mapeamento Ativo com LLDP e Gratuitous ARP utilizando Ryu e Mininet",
+  title: "Roteamento Dinâmico, Tolerância a Falhas e Análise de Desempenho em SDN",
+  subtitle: "Avaliação Experimental de OSPF vs. ECMP e Reconvergência OpenFlow 1.3 com Ryu, NetworkX e Mininet",
   author: "Alan Saar & Leonardo Herkenhoff",
   course: "Redes de Computadores — PPCOMP",
   affiliation: "Instituto Federal do Espírito Santo — Campus Serra",
@@ -12,456 +12,256 @@
   code-decorations: true,
 )
 
-= Introdução e Contextualização do Paradigma SDN
+= Introdução e Objetivos Metodológicos
 
-O advento das *Redes Definidas por Software* (_Software-Defined Networking_ -- SDN) representa uma quebra de paradigma fundamental na arquitetura das redes de computadores. Nas arquiteturas legadas, os planos de dados (_data plane_) e de controle (_control plane_) residem no interior do mesmo equipamento físico proprietário. Switches tradicionais aprendem endereços MAC de forma autônoma e executam protocolos distribuídos como o _Spanning Tree Protocol_ (STP) para prevenir loops, desativando portas físicas redundantes de modo conservador.
+A arquitetura de *Redes Definidas por Software* (_Software-Defined Networking_ — SDN) desacopla o plano de controle do plano de dados, conferindo a um controlador logicamente centralizado a visão global da topologia e a programabilidade direta das tabelas de fluxos (_Flow Tables_) dos comutadores via protocolo aberto *OpenFlow 1.3*.
 
-Em contrapartida, a arquitetura SDN preconiza quatro preceitos basilares:
-1. *Desacoplamento Físico e Lógico:* A inteligência da rede é extraída dos dispositivos de comutação e centralizada logicamente em uma entidade coordenadora denominada *Controlador SDN*.
-2. *Switches Baseados em Fluxos:* Equipamentos de encaminhamento (comutadores OpenFlow) operam de forma reativa ou proativa com base em tabelas de fluxos (_Flow Tables_), realizando apenas o chaveamento de alta velocidade orientado pelo controlador.
-3. *Visão Global e Centralizada:* O controlador atua como um Sistema Operacional de Rede (_Network Operating System_ -- NOS), mantendo uma representação abstrata completa de todos os nós e enlaces.
-4. *Programabilidade por Software:* A rede é gerenciada programmaticamente por meio de interfaces abertas (também chamadas de _Southbound APIs_, como o OpenFlow 1.3).
+Enquanto a Parte 1 deste estudo estabeleceu a descoberta dinâmica de enlaces inter-switch via *LLDP* (`--observe-links`) e o mapeamento passivo de estações via *Gratuitous ARP*, esta Parte 2 evolui a base de descoberta para um ambiente experimental completo de *roteamento dinâmico multicaminho, resiliência estrutural a falhas de enlace e avaliação quantitativa de desempenho*.
 
-#box-def(title: "O Dilema Fundamental da Descoberta em SDN")[
-  Em redes comutadas convencionais, switches operam de forma autônoma: eles escutam o tráfego de dados e alimentam tabelas de aprendizado de MAC (_MAC learning_). Em uma rede SDN pura, os comutadores são componentes sem inteligência própria de roteamento; ao ligar a alimentação, o switch OpenFlow desconhece completamente a quais vizinhos está conectado.
+Os objetivos científicos centrais desta etapa dividem-se em dois experimentos complementares, executados sobre duas topologias fixas com redundância — *Malha 2D (Torus 3×3)* e *Spine-Leaf (2 Spines × 6 Leafs)* — sob dois algoritmos de roteamento (*OSPF* e *ECMP*), totalizando *8 execuções experimentais*:
 
-  Portanto, é responsabilidade indelegável do *Controlador SDN* sondar o plano de dados, injetar pacotes de descoberta e reconstruir o grafo da topologia física.
-]
+1. *Experimento 1 — Flow Completion Time (FCT) Clássico:* submeter a rede a estresse _todos-para-todos_ (_all-to-all_) com transferências TCP simultâneas de blocos fixos de 5 MB via `iperf`, mensurando o tempo total de conclusão de fluxos e a distribuição de carga entre os switches sem injeção de falhas.
+2. *Experimento 2 — Reação a Falhas e Convergência de Vazão:* derrubar intencionalmente um enlace físico de núcleo no meio do pico de vazão agregada ($t = 12,0 " s"$) por meio da API do Mininet (`net.configLinkStatus(..., 'down')`), avaliando a capacidade do controlador de reagir via `EventOFPPortStatus`, expurgar fluxos rompidos (`OFPFC_DELETE`) e reconvergir o tráfego por rotas alternativas sem perda definitiva de conexões.
 
-O presente trabalho técnico documenta a implementação de um sistema robusto de leitura, instanciação e descoberta dinâmica de topologias em SDN utilizando o framework *Ryu* (operando sobre OpenFlow 1.3) e o ambiente de emulação *Mininet*. O foco deste estudo concentra-se no mapeamento de enlaces inter-switch via pacotes *LLDP* (_Link Layer Discovery Protocol_) e na localização passiva de estações hospedeiras (_hosts_) mediante *Gratuitous ARP* (GARP), com ênfase especial na contenção de tempestades de broadcast (_broadcast storm_) em topologias com múltiplos ciclos (*Triangle* e *Someloops*).
+#box-info(title: "Repositório Público no GitHub")[
+  Todo o código-fonte comentado do controlador Ryu (`topo_discover.py`), do script experimental Mininet (`fctmain.py`), da suíte de 41 testes unitários (`tests/`), dos scripts de orquestração (`run_experiments.sh`), da geração de gráficos (`plot_results.py`, `export_topology_graph.py`) e dos artefatos brutos coletados (`resultados/`) está disponível publicamente em:
 
----
-
-= Descoberta de Switches e Enlaces Inter-Switch com LLDP
-
-== O Protocolo LLDP e o Mecanismo OFDP
-
-Para mapear enlaces físicos entre switches sem intervenção manual, os controladores SDN empregam uma adaptação do protocolo *LLDP*, frequentemente denominada na literatura técnica como *OFDP* (_OpenFlow Discovery Protocol_).
-
-O protocolo LLDP opera estritamente na camada de enlace utilizando quadros Ethernet com identificador de protocolo EtherType `0x88CC` (padronizado pela norma IEEE 802.1AB), e emprega estruturas do tipo TLV (_Type-Length-Value_) para transportar dados de identificação, tais como o Chassis ID e o Port ID.
-
-O ciclo operacional de descoberta via LLDP ocorre em quatro etapas sequenciais:
-
-+ *Geração do Pacote pelo Controlador:* O Ryu gera um quadro LLDP com cabeçalho Ethernet apropriado. No payload TLV, o Ryu insere o identificador único do switch de origem (`src_dpid`) e a porta de transmissão (`src_port_no`).
-+ *Injeção via `Packet-Out`:* O controlador encapsula esse pacote em uma mensagem OpenFlow `OFPT_PACKET_OUT` e a envia ao switch de origem, instruindo-o a ejetar o quadro pela porta física sob sondagem.
-+ *Transmissão no Cabo Físico:* O switch de origem transmite o quadro através do enlace em direção ao switch adjacente.
-+ *Interceptação via `Packet-In`:* O switch vizinho recebe o quadro em uma de suas portas. Por possuir uma regra de fluxo que associa esses quadros de descoberta LLDP à ação `OFPP_CONTROLLER`, o switch não encaminha o pacote pela rede; em vez disso, encapsula o quadro em uma mensagem `OFPT_PACKET_IN` e o remete ao Ryu.
-
-Ao inspecionar a mensagem `Packet-In`, o controlador correlaciona os metadados:
-#formula[
-  $text("Enlace Descoberto: Switch Origem") (s_A, p_A) --> text("Switch Destino") (s_B, p_B)$
-]
-
-== O Papel da Flag `--observe-links` e da API de Topologia do Ryu
-
-No framework Ryu, o mecanismo de descoberta LLDP não fica ativo por padrão para economizar processamento. Ele é acionado através do módulo interno `ryu.topology.switches`, habilitado quando o executável do Ryu é inicializado com a flag:
-
-```bash
-ryu-manager --observe-links topo_discover.py
-```
-
-Uma vez habilitada, essa flag instancia um serviço em segundo plano que:
-- Injeta pacotes LLDP periodicamente em todas as portas ativas de todos os switches conectados.
-- Monitora os timers de expiração para detectar quedas de cabos físicos.
-- Dispara os eventos da API interna do Ryu: `EventSwitchEnter`, `EventSwitchLeave`, `EventLinkAdd` e `EventLinkDelete`.
-
-Na aplicação de monitoramento, podemos capturar esses eventos e invocar as funções `get_switch(self, None)` e `get_link(self, None)` da biblioteca `ryu.topology.api`, obtendo listas sincronizadas de todos os datalinks da rede.
-
-#box-note(title: "Analogia Didática: O Galpão e os Funcionários (Luiz e Flávio)")[
-  Para ilustrar esse processo, imagine uma grande central de distribuição:
-
-  - *O Gerente Geral (Controlador Ryu):* Senta-se em uma torre de controle envidraçada com visão panorâmica, comunicando-se por rádio exclusivo com suas salas de triagem.
-  - *Os Funcionários Luiz ($s_1$) e Flávio ($s_2$):* São operadores zelosos trancados em salas isoladas. Cada sala possui várias portas numeradas com tubos pneumáticos interligando as salas. Luiz e Flávio não sabem onde os tubos vão dar.
-  - *A Flag `--observe-links`:* É a ordem matinal do Gerente: _"Equipe de mensageiros, ativem-se e comecem a soltar os bilhetes pelos tubos!"_.
-  - *O Pacote LLDP:* O Gerente escreve em um papelzinho colorido: _"Sou da sala do Luiz, saí pela Porta 1"_. Pelo rádio (`Packet-Out`), o Gerente diz: _"Luiz, empurre este bilhete pelo tubo da Porta 1"_.
-  - *A Comprovação do Enlace:* O bilhete viaja fisicamente pelo tubo e cai na sala de Flávio pela Porta 2. Flávio pega o rádio (`Packet-In`) e avisa o Chefe: _"Chefe, acabou de cair um bilhete na minha Porta 2 dizendo que veio da Porta 1 do Luiz!"_. O Gerente abre sua prancheta e anota o tubo entre Luiz e Flávio.
+  #link("https://github.com/alan-saar/sdn02-dynamic-routing")[`https://github.com/alan-saar/sdn02-dynamic-routing`]
 ]
 
 ---
 
-= Descoberta de Hosts e Contenção de Broadcast
+= Arquitetura do Controlador SDN (Ryu + NetworkX)
 
-== O Mecanismo do Gratuitous ARP (GARP)
+O controlador foi implementado em `topo_discover.py` operando estritamente em *OpenFlow 1.3* (`ofproto_v1_3`) sobre Python 3.9 isolado (`.venv-ryu`), comunicando-se via TCP (`127.0.0.1:6633`) com os switches _Open vSwitch_ (OVS) do Mininet.
 
-Enquanto a infraestrutura de cabeamento entre switches é descoberta pelo LLDP, as estações de trabalho e servidores finais não processam pacotes LLDP. Tradicionalmente, redes Ethernet descobrem máquinas no momento em que elas realizam requisições de broadcast (ARP Request) para localizar outros nós.
+== Modelagem em Grafo Direcionado (`nx.DiGraph`)
 
-Entretanto, em redes SDN recém-iniciadas nas quais os hosts ainda não iniciaram comunicação mútua, faz-se necessária uma técnica ativa de anúncio de presença. A abordagem ideal é a emissão de pacotes *Gratuitous ARP*, gerados através da ferramenta de rede `arping`:
+A partir dos eventos de topologia disparados pelo módulo `ryu.topology.switches` (`EventSwitchEnter`, `EventSwitchLeave`, `EventLinkAdd` e `EventLinkDelete`), o controlador mantém em memória um *grafo direcionado* $G = (V, E)$ via `networkx.DiGraph()`:
 
-```bash
-arping -U -c 1 <IP_DO_HOST>
-```
+- *Vértices ($V$):* identificadores únicos (_Datapath IDs_ — DPIDs) dos switches ativos.
+- *Arestas direcionadas ($(u, v) in E$):* cada cabo físico entre os switches $u$ e $v$ gera duas arestas opostas, armazenando os atributos `port` (porta física de saída no switch $u$) e `dst_port` (porta física de chegada no switch $v$).
 
-Tecnicamente, o Gratuitous ARP é um quadro Ethernet do tipo `0x0806` cujo cabeçalho de Camada 2 possui endereço de destino em broadcast puro (`ff:ff:ff:ff:ff:ff`), mas cujo conteúdo interno na Camada 3 é autorreferencial:
-#formula[
-  $text("Sender IP") = text("Target IP") = text("IP do próprio Host")$
-]
+A escolha de um grafo *direcionado* é indispensável no OpenFlow: um mesmo enlace físico quase sempre utiliza numerações de porta distintas em cada extremidade (ex.: `s1` porta `2` $arrow.l.r$ `s2` porta `1`). Ao percorrer uma rota calculada $[s_1, s_4, s_5]$, a expressão `self.graph[u][v]['port']` fornece em $O(1)$ o número exato da porta física para a ação `OFPActionOutput`.
 
-== Interceptação de Pacotes via `Packet-In` e Eliminação de Loops
+Simultaneamente, o controlador mantém o conjunto `self.inter_switch_ports` com todos os pares `(dpid, port_no)` descobertos via LLDP. A distinção entre *portas de tronco* (inter-switch) e *portas de borda* (switch-host) impede que pacotes transitando pelo núcleo corrompam o mapeamento de hosts (`self.hosts`) e viabiliza a resolução ARP livre de loops.
 
-Em switches não gerenciados convencionais, um quadro recebido com destino `ff:ff:ff:ff:ff:ff` é compulsoriamente retransmitido por todas as demais portas ativas (_flooding_). Caso a topologia física contenha ciclos fechados (como as topologias _Triangle_ e _Someloops_), esse pacote entraria em replicação infinita, deflagrando uma *tempestade de broadcast* capaz de saturar os buffers e congelar a emulação.
+== Algoritmos de Roteamento: OSPF vs. ECMP
 
-No ambiente SDN implementado, essa vulnerabilidade é neutralizada na raiz através da *regra padrão de Table-Miss* instalada na tabela de fluxos (`Table 0`) dos comutadores:
+Na função `find_route(switch_in, switch_out, method)`, o controlador utiliza a visão global do grafo para selecionar a rota entre o switch de origem e o switch de destino:
+
+- *OSPF (`method="ospf"`):* invoca `nx.shortest_path(self.graph, source, target)`, devolvendo o *primeiro menor caminho* encontrado por busca em largura (BFS). Em topologias com múltiplos caminhos de custo idêntico, esse comportamento tende a concentrar múltiplos fluxos em um mesmo enlace/switch de núcleo.
+- *ECMP (`method="ecmp"`):* enumera todos os caminhos mínimos via `nx.all_shortest_paths(...)` e aplica `get_route_ecmp(switch_in, switch_out, paths)`:
 
 ```python
-match = parser.OFPMatch()
-actions = [parser.OFPActionOutput(ofproto.OFPP_CONTROLLER, ofproto.OFPCML_NO_BUFFER)]
+def get_route_ecmp(switch_in, switch_out, paths):
+    paths_list = list(paths) if paths else []
+    path = None
+    if paths_list:
+        key = f"{switch_in}->{switch_out}".encode("utf-8")
+        hash_val = zlib.crc32(key)
+        choice = hash_val % len(paths_list)
+        path = sorted(paths_list)[choice]
+    return path
 ```
 
-Quando o host injeta o Gratuitous ARP no cabo:
-1. O switch OpenFlow recebe o frame na porta de acesso.
-2. Como não há regra de fluxo instalada para aquele tráfego, o pacote atinge a regra *Table-Miss*.
-3. O switch *abafa o broadcast*: ele não repassa o quadro para as demais portas físicas. Em vez disso, envia uma mensagem `OFPT_PACKET_IN` diretamente ao Ryu.
-4. O controlador lê a carga útil da mensagem, extrai o endereço IP, o endereço MAC, o `datapath.id` do switch de entrada e a porta física `in_port`.
-5. O host é registrado no dicionário `self.hosts` e o pacote é descartado sem gerar ruído na rede.
-
-#box-tip(title: "Analogia Didática: O Cartão de Visitas na Recepção")[
-  Continuando na analogia do galpão:
-  - Quando um novo cliente chega à empresa (Host $h_1$), em vez de pegar um megafone e gritar pelos corredores em broadcast perturbando todos os setores, ele simplesmente entrega um *cartão de visitas não solicitado* (GARP) por debaixo da porta da sala de Luiz.
-  - Luiz lê o cartão com o nome e o ramal do cliente, não repassa para os tubos vizinhos, coloca em um envelope confidencial e despacha diretamente ao Gerente Geral (`Packet-In`).
-  - O Gerente Geral adiciona o cliente em seu livro de registros sem que ninguém no galpão tenha sofrido com poluição sonora ou tempestades de papéis.
+#box-def(title: "Decisões Técnicas no Balanceamento ECMP")[
+  Três cuidados asseguram rigor científico e estabilidade TCP no `get_route_ecmp`:
+  1. *Hash inteiro determinístico (`zlib.crc32`):* ao contrário da função `hash()` nativa do Python para strings — cuja semente varia entre execuções (`PYTHONHASHSEED`) — e da soma simples `switch_in + switch_out` — sujeita a colisões triviais como $1+4 = 2+3$ —, o `CRC32` sobre `"origem->destino"` é determinístico, não-comutativo e reprodutível.
+  2. *Ordenação canônica (`sorted(paths_list)`):* garante que a mesma chave escolha sempre o mesmo caminho independentemente da ordem assíncrona em que os quadros LLDP foram descobertos.
+  3. *Preservação de ordem TCP:* fixar a rota por par `(switch_in, switch_out)` evita que pacotes do mesmo fluxo TCP cheguem fora de ordem no destino, o que dispararia retransmissões espúrias e reduziria a janela de congestionamento.
 ]
 
----
+== Hierarquia da Flow Table, ARP Proxy sem Loops e `install_path()`
 
-= Implementação dos Módulos de Software
-
-A solução foi desenvolvida de maneira modular, com separação estrita de responsabilidades entre instanciação física no emulador, inteligência de controle no Ryu e renderização gráfica via NetworkX.
-
-== Script Mininet: `teste_topologia.py`
-
-O script `teste_topologia.py` é responsável pela infraestrutura do plano de dados. Ele foi projetado para admitir grafos arbitrários expressos em formato de lista de arestas textual.
-
-Destaques da implementação:
-- *Parser Resiliente:* Lê arquivos de arestas, desprezando linhas em branco e comentários iniciados por `#` (permitindo manter diagramas conceituais em ASCII no cabeçalho do arquivo de entrada).
-- *Endereçamento Determinístico:* Para cada switch $s_X$, instancia-se automaticamente um host $h_X$ configurado com IP `10.0.0.X/24` e MAC `00:00:00:00:00:0X`.
-- *Sinalização GARP:* Imediatamente após `net.start()`, o script itera sobre todos os hosts e dispara o comando de transmissão não solicitada `arping -U -c 1`.
-- *Automação sem CLI:* Suporte à flag `--no-cli`, permitindo execução em lote por scripts de teste contínuo.
-
-== Controlador Ryu: `topo_discover.py`
-
-O controlador centraliza a lógica de mapeamento orientada a eventos sob OpenFlow 1.3:
-- `@set_ev_cls(ofp_event.EventOFPSwitchFeatures, CONFIG_DISPATCHER)`: Conclui o aperto de mão e instala a regra *Table-Miss* prioritária nos switches recém-conectados.
-- `@set_ev_cls(event.EventSwitchEnter)`: Recalcula os switches ativos invocando `get_switch()`.
-- `@set_ev_cls(event.EventLinkAdd)`: Atualiza a matriz de adjacência de enlaces inter-switch através de `get_link()`.
-- `@set_ev_cls(ofp_event.EventOFPPacketIn, MAIN_DISPATCHER)`: Filtra frames `arp.arp`, extrai as tuplas `(IP, MAC, DPID, Port)` e sincroniza a tabela de hosts.
-- `print_full_topology()`: Consolida enlaces simétricos e gera relatórios limpos no log do console, evitando impressões duplicadas a cada pacote transitado.
-
-== Gerador de Grafos: `export_topology_graph.py`
-
-Utilizando a biblioteca `networkx` e o backend gráfico do `matplotlib`, este script processa as arestas e exporta imagens em resolução de 300 DPI:
-- Diferenciação cromática e geométrica: Switches como quadrados azuis com indicativo de DPID; Hosts como círculos verdes com endereço IP legível.
-- Estilização de enlaces: Enlaces inter-switch LLDP com traço sólido espesso; enlaces de acesso a hosts com traço pontilhado.
-
----
-
-= Resultados Experimentais e Validação de Consistência
-
-A validação prática foi conduzida em duas topologias complexas com múltiplos loops, avaliando a consistência entre o grafo físico instanciado e as estruturas descobertas dinamicamente pelo controlador.
-
-== Cenário 1: Topologia Triangle
-
-A topologia *Triangle* consiste em um ciclo simples com 3 switches e 3 hosts conectados.
-
-```text
-       h2 (10.0.0.2)
-            |
-            s2
-           /  \
-          /    \
-         s1----s3
-         |      |
-         h1     h3
-    (10.0.0.1)(10.0.0.3)
-```
-
-#figure(
-  image("img/topo_triangle_networkx.png", width: 75%),
-  caption: [Topologia Triangle modelada em grafo NetworkX a partir das descobertas do Ryu.],
-)
-
-=== Consistência Estrutural Mapeada
+Durante o handshake OpenFlow 1.3 (`EventOFPSwitchFeatures`), cada switch recebe duas regras permanentes na Tabela 0, posteriormente complementadas pelas regras dinâmicas de encaminhamento IPv4:
 
 #styled-table(
-  headers: ([Elemento], [Especificação Teórica], [Mapeamento Descoberto pelo Ryu], [Status]),
+  headers: ("Prioridade", "Match OpenFlow 1.3", "Ação", "Função no Plano de Controle/Dados"),
+  col-widths: (1.2fr, 2.3fr, 1.8fr, 3.1fr),
   rows: (
-    [Switches Ativos],
-    [$s_1, s_2, s_3$],
-    [DPID 1, DPID 2, DPID 3],
-    [Consistente],
-    [Enlace Inter-Switch],
-    [$s_1 <---> s_2$],
-    [$s_1$ (Porta 1) $<=====>$ $s_2$ (Porta 1)],
-    [Validado],
-    [Enlace Inter-Switch],
-    [$s_2 <---> s_3$],
-    [$s_2$ (Porta 2) $<=====>$ $s_3$ (Porta 1)],
-    [Validado],
-    [Enlace Inter-Switch],
-    [$s_1 <---> s_3$],
-    [$s_1$ (Porta 2) $<=====>$ $s_3$ (Porta 2)],
-    [Validado],
-    [Host $h_1$],
-    [10.0.0.1 em $s_1$],
-    [IP 10.0.0.1, MAC 00:00:00:00:00:01 em $s_1$:Porta 3],
-    [Identificado],
-    [Host $h_2$],
-    [10.0.0.2 em $s_2$],
-    [IP 10.0.0.2, MAC 00:00:00:00:00:02 em $s_2$:Porta 3],
-    [Identificado],
-    [Host $h_3$],
-    [10.0.0.3 em $s_3$],
-    [IP 10.0.0.3, MAC 00:00:00:00:00:03 em $s_3$:Porta 3],
-    [Identificado],
+    ([`0` (Table-Miss)], [Vazio (wildcard)], [`OFPP_CONTROLLER` (`NO_BUFFER`)], [Desvia o 1º pacote de fluxos desconhecidos ao controlador.]),
+    ([`10` (ARP)], [`eth_type = 0x0806`], [`OFPP_CONTROLLER` (`NO_BUFFER`)], [Intercepta ARP para descoberta de hosts e resolução sem loops.]),
+    ([`20` (IPv4)], [`eth_type = 0x0800`, `ipv4_src`, `ipv4_dst`], [`OFPActionOutput(out_port)`], [Encaminha o fluxo integralmente no kernel OVS (_line rate_).]),
   ),
-  col-widths: (1.5fr, 2fr, 3fr, 1.2fr),
 )
 
-=== Logs de Execução e Evidências Empíricas (Triangle)
+Como tanto a Malha Torus 3×3 quanto o Spine-Leaf possuem *ciclos físicos*, um flooding tradicional (`OFPP_FLOOD`) causaria tempestades de broadcast, enquanto o _Spanning Tree Protocol_ (STP) bloquearia justamente os caminhos redundantes necessários ao ECMP. A solução adotada combina *ARP Proxy* (quando `ip_dst` já está em `self.hosts`, o controlador fabrica e entrega o `ARP_REPLY` direto ao solicitante) com *flood exclusivo em portas de borda* (quando `ip_dst` ainda não foi descoberto no primeiro `pingAll`, o `ARP_REQUEST` é enviado apenas por portas que _não_ pertencem a `self.inter_switch_ports`, tornando matematicamente impossível formar loops).
 
-Abaixo são apresentados os registros literais de saída do terminal, comprovando o envio do Gratuitous ARP pelo Mininet e a captura em tempo real pelo controlador Ryu.
+Ao receber o primeiro pacote IPv4 de um fluxo (`_handle_ipv4`), o controlador:
+1. Calcula a rota de ida (`find_route(src_dpid, dst_dpid)`) e invoca `install_path()`, que grava as regras de prioridade 20 em *ordem reversa* (do último switch até o primeiro) para eliminar condições de corrida (_race conditions_) em saltos intermediários.
+2. Instala proativamente também a rota de volta (`dst_ip -> src_ip`), eliminando um segundo `Packet-In` na resposta (`ICMP Echo Reply` ou `TCP SYN-ACK`).
+3. Despacha o pacote original por `OFPPacketOut` na porta do primeiro salto, evitando perda do primeiro segmento TCP.
 
-*1. Saída do Terminal Mininet (`mininet_triangle.log`):*
-```text
-=======================================================
-   Iniciando Instanciação da Topologia: topologias/topo_triangle.txt
-=======================================================
-[Mininet] Switches identificados (3): s1, s2, s3
-[Mininet] Enlaces inter-switch lidos (3):
-          - Enlace: s1 <---> s2
-          - Enlace: s2 <---> s3
-          - Enlace: s1 <---> s3
+== Tolerância a Falhas em Tempo Real (`EventOFPPortStatus` + `OFPFC_DELETE`)
 
-[Mininet] Adicionando Controlador Remoto OpenFlow (Ryu em 127.0.0.1:6633)...
-[Mininet] Criando switches Open vSwitch (OpenFlow 1.3)...
-          + Switch 's1' criado com sucesso.
-          + Switch 's2' criado com sucesso.
-          + Switch 's3' criado com sucesso.
+A detecção de quedas baseada apenas em timeout de pacotes LLDP (`EventLinkDelete`) pode levar vários segundos. Para obter convergência sub-segundo no Experimento 2, o controlador trata diretamente o evento `EventOFPPortStatus`:
 
-[Mininet] Estabelecendo enlaces inter-switch...
-          + Cabo virtual conectado: s1 <---> s2
-          + Cabo virtual conectado: s2 <---> s3
-          + Cabo virtual conectado: s1 <---> s3
+1. Ao detectar `OFPPR_DELETE`, `OFPPC_PORT_DOWN` ou `OFPPS_LINK_DOWN`, marca a porta em `self.down_ports` (blindando `_sync_graph_links()` contra qualquer cache LLDP obsoleto) e remove *atomicamente ambos os sentidos* $(u, v)$ e $(v, u)$ de `self.graph`.
+2. Consulta o registro `self.installed_flows` — mantido por `install_path()` — para localizar todos os fluxos que atravessavam o enlace rompido ${u, v}$ e envia `delete_flow()` (`OFPFC_DELETE`, `table_id=0`, `out_group=OFPG_ANY`, `match=OFPMatch(eth_type=0x0800, ipv4_src=..., ipv4_dst=...)`) para *todos os switches da rota antiga*, incluindo *switches a montante* que não tocam diretamente o cabo caído (evitando loops de retorno como `s4 <-> s1` no Spine-Leaf).
+3. Como `OFPFC_DELETE` filtra especificamente `eth_type=0x0800`, as regras *Table-Miss (prioridade 0)*, *ARP (prioridade 10)* e todos os *fluxos saudáveis* em outros enlaces permanecem 100% intactos. No pacote seguinte de cada fluxo interrompido, o switch aciona Table-Miss e o Ryu instala instantaneamente a nova rota alternativa.
 
-[Mininet] Criando hosts com endereçamento determinístico e conectando aos switches...
-          + Host 'h1' (IP: 10.0.0.1, MAC: 00:00:00:00:00:01) ligado a 's1'
-          + Host 'h2' (IP: 10.0.0.2, MAC: 00:00:00:00:00:02) ligado a 's2'
-          + Host 'h3' (IP: 10.0.0.3, MAC: 00:00:00:00:00:03) ligado a 's3'
+---
 
-[Mininet] Subindo a rede Mininet...
-[Mininet] Aguardando 3 segundos para estabilização do handshake OpenFlow e LLDP...
+= Metodologia Experimental e Topologias Fixas
 
-=======================================================
-   Enviando Gratuitous ARP de todos os hosts para o Ryu
-=======================================================
-[Mininet Host h1] Executando: arping -U -c 1 -I h1-eth0 10.0.0.1
-                     [arping] ARPING 10.0.0.1 from 10.0.0.1 h1-eth0
-[Mininet Host h2] Executando: arping -U -c 1 -I h2-eth0 10.0.0.2
-                     [arping] ARPING 10.0.0.2 from 10.0.0.2 h2-eth0
-[Mininet Host h3] Executando: arping -U -c 1 -I h3-eth0 10.0.0.3
-                     [arping] ARPING 10.0.0.3 from 10.0.0.3 h3-eth0
+A bancada experimental foi consolidada no script Mininet único `fctmain.py`, parametrizado conforme a especificação:
 
-[Mininet] Todos os pacotes Gratuitous ARP foram transmitidos com sucesso!
-[Mininet] Execução concluída com sucesso.
+```bash
+sudo python3 fctmain.py --topology <torus|spineleaf> --routing <ospf|ecmp> --exp <1|2>
 ```
 
-*2. Saída Consolidada do Console Ryu (`ryu_triangle.log`):*
-```text
-[Handshake] Switch s1 conectado. Regras Table-Miss e ARP intercept instaladas.
-[Handshake] Switch s2 conectado. Regras Table-Miss e ARP intercept instaladas.
-[Handshake] Switch s3 conectado. Regras Table-Miss e ARP intercept instaladas.
-[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 6
-[Host Descoberto] IP: 10.0.0.1 | MAC: 00:00:00:00:00:01 | Switch: s1 | Porta: 3
-[Host Descoberto] IP: 10.0.0.2 | MAC: 00:00:00:00:00:02 | Switch: s2 | Porta: 3
-[Host Descoberto] IP: 10.0.0.3 | MAC: 00:00:00:00:00:03 | Switch: s3 | Porta: 3
+== Topologias Avaliadas
 
-====================================================================
-  TOPOLOGIA MAPEADA PELO RYU (Atualização #11)
-====================================================================
-[+] SWITCHES ATIVOS (3):
-    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3)
-
-[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 3 físicos):
-    s1 (Porta 1) <=====> s2 (Porta 1)
-    s1 (Porta 2) <=====> s3 (Porta 2)
-    s2 (Porta 2) <=====> s3 (Porta 1)
-
-[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 3):
-    Host 10.0.0.1 [MAC: 00:00:00:00:00:01] ---> Switch s1, Porta 3
-    Host 10.0.0.2 [MAC: 00:00:00:00:00:02] ---> Switch s2, Porta 3
-    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
-====================================================================
-```
-
-== Cenário 2: Topologia Someloops
-
-A topologia *Someloops* apresenta alta densidade de malha, contendo múltiplos caminhos alternativos e entrelaçamentos cíclicos entre 6 switches e 6 hosts terminais.
-
-```text
-  h5 (10.0.0.5)        h1 (10.0.0.1)        h2 (10.0.0.2)
-       |                    |                    |
-      s5-------------------s1-------------------s2
-       | \                / | \                / | \
-       |   \            /   |   \            /   |  s6---h6 (10.0.0.6)
-       |     \        /     |     \        /     | /
-       |       \    /       |       \    /       |/
-       |         X          |         X          |
-       |       /    \       |       /    \       |
-       |     /        \     |     /        \     |
-       |   /            \   |   /            \   |
-       | /                \ | /                \ |
-      s3-------------------s4--------------------+
-       |                    |
-  h3 (10.0.0.3)        h4 (10.0.0.4)
-```
+As Figuras 1 e 2 ilustram as duas topologias fixas modeladas no script e renderizadas via `export_topology_graph.py`, destacando em vermelho tracejado o enlace físico derrubado no Experimento 2.
 
 #figure(
-  image("img/topo_someloops_networkx.png", width: 85%),
-  caption: [Topologia Someloops com múltiplos anéis entrelaçados renderizada via NetworkX.],
+  image("img/topo_torus3x3_networkx.png", width: 82%),
+  caption: [Topologia 1 — Malha 2D (Torus 3×3): 9 switches OVS (`s1`–`s9`), 9 hosts (`h1`–`h9`), grau 4 regular (18 enlaces físicos = 36 direcionados), diâmetro 2 e falha no enlace central `s4 ↔ s5`.],
 )
 
-=== Consistência Estrutural Mapeada
+#figure(
+  image("img/topo_spineleaf_networkx.png", width: 88%),
+  caption: [Topologia 2 — Spine-Leaf: 2 switches Spine (`s1`, `s2`), 6 switches Leaf (`s3`–`s8`), 6 hosts (`h3`–`h8`) em grafo bipartido completo (12 enlaces físicos = 24 direcionados) e falha em `s3 ↔ s1`.],
+)
+
+== Parâmetros de Emulação e Coleta de Dados
 
 #styled-table(
-  headers: ([Enlace / Nó], [Especificação Teórica], [Descoberta do Controlador Ryu], [Resultado]),
+  headers: ("Parâmetro Experimental", "Configuração Adotada", "Justificativa Metodológica"),
+  col-widths: (2.0fr, 2.2fr, 3.5fr),
   rows: (
-    [Switches Ativos],
-    [6 Switches ($s_1$ a $s_6$)],
-    [DPID 1, 2, 3, 4, 5, 6],
-    [Consistente],
-    [Enlace 1],
-    [$s_1 <---> s_2$],
-    [$s_1$ (Porta 1) $<=====>$ $s_2$ (Porta 1)],
-    [Confirmado],
-    [Enlace 2],
-    [$s_1 <---> s_4$],
-    [$s_1$ (Porta 2) $<=====>$ $s_4$ (Porta 1)],
-    [Confirmado],
-    [Enlace 3],
-    [$s_1 <---> s_5$],
-    [$s_1$ (Porta 3) $<=====>$ $s_5$ (Porta 1)],
-    [Confirmado],
-    [Enlace 4],
-    [$s_2 <---> s_4$],
-    [$s_2$ (Porta 2) $<=====>$ $s_4$ (Porta 2)],
-    [Confirmado],
-    [Enlace 5],
-    [$s_2 <---> s_6$],
-    [$s_2$ (Porta 3) $<=====>$ $s_6$ (Porta 1)],
-    [Confirmado],
-    [Enlace 6],
-    [$s_3 <---> s_4$],
-    [$s_3$ (Porta 1) $<=====>$ $s_4$ (Porta 3)],
-    [Confirmado],
-    [Enlace 7],
-    [$s_3 <---> s_5$],
-    [$s_3$ (Porta 2) $<=====>$ $s_5$ (Porta 2)],
-    [Confirmado],
-    [Enlace 8],
-    [$s_4 <---> s_6$],
-    [$s_4$ (Porta 4) $<=====>$ $s_6$ (Porta 2)],
-    [Confirmado],
-    [Total de Hosts],
-    [6 Servidores ($h_1$ a $h_6$)],
-    [IPs 10.0.0.1 a 10.0.0.6 nas respectivas portas],
-    [100% Mapeado],
+    ([Largura de banda (núcleo)], [`TCLink(bw=5.0)` Mbps], [Simula gargalos mensuráveis no núcleo; evita que 5 MB terminem em ~2 ms em RAM.]),
+    ([Largura de banda (host)], [`TCLink(bw=20.0)` Mbps (4× núcleo)], [Impede que a NIC do host vire gargalo, isolando a eficiência real do tecido de switches.]),
+    ([Pilha IPv6], [Desativada via `sysctl`], [Elimina tráfego NDP/mDNS de controle e garante medição exclusiva do tráfego IPv4.]),
+    ([Aquecimento inicial], [Convergência LLDP + `net.pingAll()`], [Garante 100% do grafo descoberto e rotas base instaladas com 0,0% de perda antes do estresse.]),
+    ([Estresse _all-to-all_], [`iperf` v2.2.1 (`-n 5M`, porta 5001)], [72 fluxos TCP simultâneos no Torus 3×3 (360 MB); 30 fluxos no Spine-Leaf (150 MB).]),
+    ([Monitoramento passivo], [`bwm-ng -o csv -u bits -T rate -t 500 -a 2`], [Amostragem a cada 500 ms direto de `/proc/net/dev`; `-a 2` preserva interfaces caídas no Exp. 2.]),
+    ([Injeção de falha (Exp. 2)], [`net.configLinkStatus(..., 'down')` em $t = 12,0 " s"$], [Injetada no platô de pico de vazão de todos os 4 cenários, registrando timestamp Unix exato.]),
   ),
-  col-widths: (1.5fr, 2fr, 3.2fr, 1.2fr),
 )
 
-=== Logs de Execução e Evidências Empíricas (Someloops)
-
-*1. Saída do Terminal Mininet (`mininet_someloops.log`):*
-```text
-=======================================================
-   Iniciando Instanciação da Topologia: topologias/topo_someloops.txt
-=======================================================
-[Mininet] Switches identificados (6): s1, s2, s3, s4, s5, s6
-[Mininet] Enlaces inter-switch lidos (8):
-          - Enlace: s1 <---> s2
-          - Enlace: s1 <---> s4
-          - Enlace: s1 <---> s5
-          - Enlace: s2 <---> s4
-          - Enlace: s2 <---> s6
-          - Enlace: s3 <---> s4
-          - Enlace: s3 <---> s5
-          - Enlace: s4 <---> s6
-
-[Mininet] Subindo a rede Mininet...
-[Mininet] Aguardando 3 segundos para estabilização do handshake OpenFlow e LLDP...
-
-=======================================================
-   Enviando Gratuitous ARP de todos os hosts para o Ryu
-=======================================================
-[Mininet Host h1] Executando: arping -U -c 1 -I h1-eth0 10.0.0.1
-                     [arping] ARPING 10.0.0.1 from 10.0.0.1 h1-eth0
-[Mininet Host h2] Executando: arping -U -c 1 -I h2-eth0 10.0.0.2
-                     [arping] ARPING 10.0.0.2 from 10.0.0.2 h2-eth0
-[Mininet Host h3] Executando: arping -U -c 1 -I h3-eth0 10.0.0.3
-                     [arping] ARPING 10.0.0.3 from 10.0.0.3 h3-eth0
-[Mininet Host h4] Executando: arping -U -c 1 -I h4-eth0 10.0.0.4
-                     [arping] ARPING 10.0.0.4 from 10.0.0.4 h4-eth0
-[Mininet Host h5] Executando: arping -U -c 1 -I h5-eth0 10.0.0.5
-                     [arping] ARPING 10.0.0.5 from 10.0.0.5 h5-eth0
-[Mininet Host h6] Executando: arping -U -c 1 -I h6-eth0 10.0.0.6
-                     [arping] ARPING 10.0.0.6 from 10.0.0.6 h6-eth0
-
-[Mininet] Todos os pacotes Gratuitous ARP foram transmitidos com sucesso!
-[Mininet] Execução concluída com sucesso.
-```
-
-*2. Saída Consolidada do Console Ryu (`ryu_someloops.log`):*
-```text
-[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 16
-[Host Descoberto] IP: 10.0.0.1 | MAC: 00:00:00:00:00:01 | Switch: s1 | Porta: 4
-[Host Descoberto] IP: 10.0.0.2 | MAC: 00:00:00:00:00:02 | Switch: s2 | Porta: 4
-[Host Descoberto] IP: 10.0.0.3 | MAC: 00:00:00:00:00:03 | Switch: s3 | Porta: 3
-[Host Descoberto] IP: 10.0.0.4 | MAC: 00:00:00:00:00:04 | Switch: s4 | Porta: 5
-[Host Descoberto] IP: 10.0.0.5 | MAC: 00:00:00:00:00:05 | Switch: s5 | Porta: 3
-[Host Descoberto] IP: 10.0.0.6 | MAC: 00:00:00:00:00:06 | Switch: s6 | Porta: 3
-
-====================================================================
-  TOPOLOGIA MAPEADA PELO RYU (Atualização #20)
-====================================================================
-[+] SWITCHES ATIVOS (6):
-    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6)
-
-[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 8 físicos):
-    s1 (Porta 1) <=====> s2 (Porta 1)
-    s1 (Porta 2) <=====> s4 (Porta 1)
-    s1 (Porta 3) <=====> s5 (Porta 1)
-    s2 (Porta 2) <=====> s4 (Porta 2)
-    s2 (Porta 3) <=====> s6 (Porta 1)
-    s3 (Porta 1) <=====> s4 (Porta 3)
-    s3 (Porta 2) <=====> s5 (Porta 2)
-    s4 (Porta 4) <=====> s6 (Porta 2)
-
-[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
-    Host 10.0.0.1 [MAC: 00:00:00:00:00:01] ---> Switch s1, Porta 4
-    Host 10.0.0.2 [MAC: 00:00:00:00:00:02] ---> Switch s2, Porta 4
-    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
-    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 5
-    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
-    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
-====================================================================
-```
+Para obter a vazão encaminhada de cada switch `sX` sem contagem dupla, o script `plot_results.py` soma a taxa de saída (`bits_out/s`, coluna 16 do CSV do `bwm-ng`) de todas as interfaces físicas virtuais `sX-ethY` pertencentes ao switch em janelas de $0,5 " s"$ — já que cada quadro comutado entra por uma porta e sai por outra exatamente uma vez.
 
 ---
 
-= Reflexões Pedagógicas e Lições Aprendidas
+= Resultados e Discussão — Experimento 1 (FCT Clássico)
 
-A elaboração deste trabalho proporcionou uma sólida assimilação prática de conceitos teóricos que, frequentemente, permanecem abstratos em livros didáticos de redes de computadores:
+Todas as 4 rodadas do Experimento 1 concluíram *100% dos fluxos sem nenhuma falha* (`72/72` no Torus 3×3 e `30/30` no Spine-Leaf). A Tabela abaixo e a Figura 3 consolidam os tempos totais e médios de conclusão de fluxos.
 
-1. *A Desmistificação da "Inteligência" dos Switches:* Ao construir uma aplicação SDN no nível de controle, compreende-se na prática que um comutador OpenFlow é essencialmente um executor cego de instruções. Sem a injeção deliberada de pacotes LLDP pelo controlador, os switches permanecem em silêncio no contexto topologico.
-2. *A Importância da Contenção de Broadcast:* O experimento com as topologias *Triangle* e *Someloops* evidenciou o perigo das tempestades de broadcast. A decisão arquitetural de não realizar flooding e interceptar o Gratuitous ARP via `Packet-In` demonstrou como o SDN permite evitar loops sem os custos de latência e convergência do STP tradicional.
-3. *Engenharia de Ambientes e Desacoplamento:* Em sistemas modernos como o Arch Linux, lidar com versões heterogêneas de software (Ryu ancorado no ecossistema Python 3.9 versus Mininet integrado ao kernel mais recente) revelou uma das maiores virtudes do SDN: como o plano de controle e o plano de dados comunicam-se via sockets de rede abertos (porta TCP 6633), eles podem residir em ambientes virtuais, sistemas operacionais ou máquinas físicas totalmente independentes.
-Foi o caso deste trabalho, onde o controlador Ryu rodava em um ambiente virtual com Python 3.9 (deu problema com o python do sistema na versão 3.15), enquanto o Mininet rodava diretamente no kernel do Arch Linux.
+#styled-table(
+  headers: ("Cenário (Exp. 1)", "Fluxos Concluídos", "FCT Total (s)", "FCT Médio / Fluxo (s)", "Redução ECMP vs. OSPF"),
+  col-widths: (2.0fr, 1.4fr, 1.3fr, 1.5fr, 1.8fr),
+  rows: (
+    ([Torus 3×3 — OSPF], [72 / 72 (0 falhos)], [57,803 s], [26,156 s], [Referência (baseline)]),
+    ([Torus 3×3 — ECMP], [72 / 72 (0 falhos)], [*50,889 s*], [*23,604 s*], [*-12,0%* total (-9,8% médio)]),
+    ([Spine-Leaf — OSPF], [30 / 30 (0 falhos)], [70,285 s], [41,000 s], [Referência (baseline)]),
+    ([Spine-Leaf — ECMP], [30 / 30 (0 falhos)], [*45,006 s*], [*24,348 s*], [*-36,0%* total (-40,6% médio)]),
+  ),
+)
+
+#figure(
+  image("img/fct_exp1_barras.png", width: 88%),
+  caption: [Experimento 1 — Comparação do tempo total de conclusão de fluxos (FCT) entre OSPF e ECMP nas topologias Torus 3×3 e Spine-Leaf (blocos de 5 MB _all-to-all_).],
+)
+
+== Distribuição de Carga por Switch — Spine-Leaf (OSPF vs. ECMP)
+
+As Figuras 4 e 5 expõem visualmente a causa raiz da diferença dramática de *36,0%* no FCT do datacenter Spine-Leaf:
+
+- *Sob OSPF (Figura 4):* o algoritmo de primeiro menor caminho direciona todos os 30 pares Leaf $arrow.r$ Leaf exclusivamente pelo Spine `s1` (vazão média de *18,1 Mbps* ao longo da janela ativa), enquanto o Spine `s2` permanece rigorosamente ocioso em *0,0 Mbps* durante toda a execução. Como consequência, cada switch Leaf fica estrangulado em seu único uplink ativo de 5 Mbps (média de apenas ~6,0 Mbps por Leaf), estendendo o FCT total para *70,285 s*.
+- *Sob ECMP (Figura 5):* a função de hash `CRC32` divide exatamente *15 fluxos para `s1` e 15 fluxos para `s2`*, equilibrando perfeitamente os dois Spines em *13,9 Mbps* e *14,2 Mbps* médios respectivamente. Cada Leaf passa a aproveitar simultaneamente ambos os uplinks (saltando de ~6,0 Mbps para *9,3–9,5 Mbps* médios, ganho superior a +55%), derrubando o FCT total para *45,006 s*.
+
+#figure(
+  image("img/throughput_spineleaf_ospf_exp1.png", width: 96%),
+  caption: [Experimento 1 — Vazão por switch ao longo do tempo na topologia Spine-Leaf sob OSPF: saturação total no Spine `s1` e completa ociosidade do Spine `s2` (0,0 Mbps).],
+)
+
+#figure(
+  image("img/throughput_spineleaf_ecmp_exp1.png", width: 96%),
+  caption: [Experimento 1 — Vazão por switch ao longo do tempo na topologia Spine-Leaf sob ECMP: balanceamento simétrico entre os Spines `s1` e `s2` reduzindo o FCT em 36,0%.],
+)
+
+== Distribuição de Carga por Switch — Torus 3×3 (OSPF vs. ECMP)
+
+As Figuras 6 e 7 mostram o comportamento na Malha 2D (Torus 3×3) com 72 fluxos simultâneos:
+
+- *Por que o ganho no Torus 3×3 (-12,0%) é menor do que no Spine-Leaf (-36,0%)?* No Torus 3×3, exatamente metade dos 72 pares ordenados (36 pares) são *vizinhos diretos a 1 salto*, onde existe apenas um menor caminho único — logo, OSPF e ECMP produzem a mesma rota para esses 36 fluxos. Apenas os outros 36 pares (diagonais a 2 saltos) possuem 2 menores caminhos alternativos disponíveis para balanceamento.
+- Ainda assim, o impacto sobre os gargalos internos é nítido: sob *OSPF (Figura 6)*, a busca em largura concentra rotas na linha superior da grade (`s1`–`s3` com média de *17,2–17,8 Mbps*) enquanto a linha inferior (`s7`–`s9`) opera subutilizada em *11,6–11,9 Mbps* (amplitude de *6,2 Mbps*), elevando o FCT para *57,803 s*. Sob *ECMP (Figura 7)*, os 36 pares diagonais são divididos exatamente 18/18 entre os dois menores caminhos, reduzindo a dispersão entre switches (*15,2–18,8 Mbps*, amplitude de *3,6 Mbps*) e concluindo todos os 72 fluxos em *50,889 s*.
+
+#figure(
+  image("img/throughput_torus_ospf_exp1.png", width: 96%),
+  caption: [Experimento 1 — Vazão por switch ao longo do tempo no Torus 3×3 sob OSPF: assimetria entre a fileira superior (`s1`–`s3`) e inferior (`s7`–`s9`).],
+)
+
+#figure(
+  image("img/throughput_torus_ecmp_exp1.png", width: 96%),
+  caption: [Experimento 1 — Vazão por switch ao longo do tempo no Torus 3×3 sob ECMP: maior homogeneidade de carga entre os 9 switches e redução de 12,0% no FCT total.],
+)
+
 ---
 
-= Conclusão
+= Resultados e Discussão — Experimento 2 (Reação a Falhas)
 
-Consideramos que o sistema desenvolvido atendeu aos requisitos da atividade. Foi possível:
-- Ler dinamicamente arquivos textuais com listas de arestas arbitrárias e instanciá-los no emulador Mininet;
-- Mapear com precisão todos os switches e enlaces físicos inter-switch através do protocolo LLDP habilitado pelo parâmetro `--observe-links`;
-- Localizar deterministicamente todos os computadores terminais via Gratuitous ARP e mensagens `Packet-In`, garantindo estabilidade e imunidade a loops nas topologias de teste;
-- Gerar artefatos visuais com o  NetworkX e produzir uma documentação técnica reprodutível, didática e padronizada.
+No Experimento 2, o enlace físico especificado foi derrubado exatamente em $t approx 12,03 " s"$ durante o pico de tráfego. Em *todas as 4 combinações*, a rede reagiu automaticamente via `EventOFPPortStatus` + `OFPFC_DELETE` e concluiu *100% dos fluxos sem nenhuma conexão abortada* (`72/72` e `30/30`).
 
+#styled-table(
+  headers: ("Cenário (Exp. 2)", "Enlace Derrubado", "Instante da Falha", "Fluxos Concluídos", "FCT Exp. 2 (s)", "Variação vs. Exp. 1"),
+  col-widths: (1.9fr, 1.2fr, 1.2fr, 1.4fr, 1.2fr, 1.5fr),
+  rows: (
+    ([Torus 3×3 — OSPF], [`s4 ↔ s5`], [12,03 s], [72 / 72 (0 falhos)], [60,948 s], [+5,4% (+3,15 s)]),
+    ([Torus 3×3 — ECMP], [`s4 ↔ s5`], [12,03 s], [72 / 72 (0 falhos)], [44,981 s], [-11,6% (-5,91 s)]),
+    ([Spine-Leaf — OSPF], [`s3 ↔ s1`], [12,03 s], [30 / 30 (0 falhos)], [56,867 s], [-19,1% (-13,42 s)]),
+    ([Spine-Leaf — ECMP], [`s3 ↔ s1`], [12,02 s], [30 / 30 (0 falhos)], [63,065 s], [+40,1% (+18,06 s)]),
+  ),
+)
+
+== Convergência e Fenômeno Contra-Intuitivo no Spine-Leaf (Figuras 8 e 9)
+
+As Figuras 8 e 9 evidenciam de maneira cristalina o instante da queda em $t = 12,03 " s"$ e revelam um resultado acadêmico notável:
+
+- *Spine-Leaf + OSPF (Figura 8):* antes de $t = 12,03 " s"$, `s1` concentrava ~*20,5 Mbps* enquanto `s2` carregava apenas ~*4,8 Mbps* (um único Leaf cuja descoberta LLDP ordenou `s2` antes de `s1`). No exato instante da queda de `s3 ↔ s1`, a vazão de `s1` sofre queda abrupta (*19,8 $arrow.r$ 12,7 Mbps* em 0,5 s) e a de `s3` cai momentaneamente (*11,5 $arrow.r$ 6,4 Mbps*). Imediatamente, o `OFPFC_DELETE` expurga os fluxos rompidos (inclusive nos switches a montante `s4`–`s8`) e o tráfego de `s3` migra para o Spine `s2`, cuja curva *mais que dobra instantaneamente (4,7 $arrow.r$ 10,7 Mbps)*, com `s3` recuperando-se até *9,7 Mbps* já em $t = 14,0 " s"$.
+  - *Por que o FCT do OSPF caiu de 70,29 s (Exp. 1) para 56,87 s (Exp. 2)?* Porque a falha quebrou o gargalo patológico do OSPF em `s1`, forçando os fluxos de `s3` a ocuparem capacidade previamente ociosa em `s2` — um "balanceamento acidental" induzido pela própria falha!
+- *Spine-Leaf + ECMP (Figura 9):* diferentemente do OSPF, a rede ECMP já operava em equilíbrio ótimo (`s1` $approx$ 17,2 Mbps e `s2` $approx$ 17,7 Mbps) antes de $t = 12,02 " s"$. Ao perder `s3 ↔ s1`, o Leaf `s3` perde *50% de sua capacidade de uplink* (caindo de 10,8 para 5,9 Mbps) e precisa desviar todos os seus 10 fluxos pelo único cabo restante (`s3 ↔ s2`), sobrecarregando `s2` (~18,5 Mbps) e elevando o FCT total de 45,01 s para *63,07 s*. Ainda assim, a convergência ocorre em menos de 1 segundo e todos os 30 fluxos completam com sucesso.
+
+#figure(
+  image("img/throughput_spineleaf_ospf_exp2.png", width: 96%),
+  caption: [Experimento 2 — Spine-Leaf sob OSPF: queda abrupta de `s1` e salto imediato de `s2` (4,7 → 10,7 Mbps) logo após o corte de `s3 ↔ s1` em $t = 12,03 " s"$.],
+)
+
+#figure(
+  image("img/throughput_spineleaf_ecmp_exp2.png", width: 96%),
+  caption: [Experimento 2 — Spine-Leaf sob ECMP: migração dos 7 fluxos rompidos de `s1` para `s2` em $t = 12,02 " s"$, mantendo continuidade de 100% das conexões TCP.],
+)
+
+== Convergência via Fechamento em Anel no Torus 3×3 (Figuras 10 e 11)
+
+No Torus 3×3, a queda do enlace central `s4 ↔ s5` em $t = 12,03 " s"$ interrompe o caminho direto de 1 salto entre `s4` e `s5` e os fluxos diagonais que cruzavam essa aresta. Graças à topologia em anel fechado da fileira intermediária (`s4 — s5 — s6 — s4`), o controlador recalcula imediatamente a rota alternativa `s4 → s6 → s5` (apenas 2 saltos):
+
+- *Sob OSPF (Figura 10):* em $t = 12,5 " s"$ observa-se a queda simultânea de `s4` (26,1 $arrow.r$ 20,1 Mbps) e `s5` (25,5 $arrow.r$ 20,6 Mbps), seguida por rápida estabilização em ~20 Mbps e leve acréscimo de +5,4% no FCT total (*60,948 s* vs. 57,803 s no Exp. 1) devido ao aumento de 1 para 2 saltos nos fluxos desviados.
+- *Sob ECMP (Figura 11):* nota-se com clareza o papel do switch de desvio no anel: enquanto `s4` cai bruscamente em $t = 12,5 " s"$ (30,7 $arrow.r$ 19,9 Mbps), o switch *`s6` (curva verde-turquesa)* absorve o tráfego redirecionado do anel e sobe de *23,8 para 27,4 Mbps* entre $t = 13,0 " s"$ e $16,0 " s"$, sustentando a vazão agregada da rede com recuperação suave de `s4` e `s5` (~22 Mbps) e conclusão em *44,981 s* (combinando a redistribuição pós-limpeza `OFPFC_DELETE` e a dinâmica do controle de congestionamento TCP CUBIC).
+
+#figure(
+  image("img/throughput_torus_ospf_exp2.png", width: 96%),
+  caption: [Experimento 2 — Torus 3×3 sob OSPF: queda de `s4` e `s5` em $t = 12,03 " s"$ após corte de `s4 ↔ s5` e estabilização contínua até a conclusão de todos os 72 fluxos.],
+)
+
+#figure(
+  image("img/throughput_torus_ecmp_exp2.png", width: 96%),
+  caption: [Experimento 2 — Torus 3×3 sob ECMP: queda em `s4`/`s5` em $t = 12,03 " s"$ seguida pelo aumento de vazão em `s6` (desvio pelo anel `s4 → s6 → s5`), evidenciando rápida reconvergência.],
+)
+
+---
+
+= Validação Automatizada e Conclusão
+
+Para assegurar confiabilidade antes e durante a coleta científica, o desenvolvimento seguiu uma cadência incremental orientada a testes (TDD):
+
+- *41 testes unitários automatizados (`unittest` em `.venv-ryu`, executados em ~0,4 s):* cobrem `get_route_ecmp` e o grafo `nx.DiGraph` (`tests/test_routing.py`, 18 testes), `install_path` em ordem reversa e ARP Proxy sem loops (`tests/test_forwarding.py`, 9 testes), reação a `EventOFPPortStatus` + `OFPFC_DELETE` em switches a montante e blindagem `self.down_ports` (`tests/test_failover.py`, 5 testes), além da CLI e integridade matemática das topologias no `fctmain.py` (`tests/test_fctmain.py`, 9 testes).
+- *Validação RED $arrow.r$ GREEN no Mininet real (`tests/test_mininet_connectivity.py`):* antes da implementação de `EventOFPPortStatus` + `OFPFC_DELETE`, a queda de `s4 ↔ s5` reproduziu explicitamente 100% de perda de pacotes com a regra obsoleta presa na Flow Table do OVS (_efeito buraco negro_); após a implementação, todas as 4 combinações (`torus`/`spineleaf` $times$ `ospf`/`ecmp`) atingiram *0% de perda pós-falha*.
+
+#box-tip(title: "Síntese das Conclusões")[
+  1. *Superioridade do ECMP em redes multipath:* em topologias simétricas de datacenter (Spine-Leaf), o balanceamento determinístico via hash reduziu o FCT total em *36,0%* (de 70,29 s para 45,01 s) ao eliminar a ociosidade do segundo Spine. No Torus 3×3, onde 50% dos fluxos possuem caminhos alternativos de 2 saltos, o ECMP reduziu o FCT em *12,0%* e homogeneizou a carga entre os 9 switches.
+  2. *Eficiência da recuperação SDN via `EventOFPPortStatus` + `OFPFC_DELETE`:* a reação direta a eventos de porta combinada à limpeza cirúrgica de fluxos em toda a rota afetada (incluindo switches a montante) garantiu convergência sub-segundo e *100% de taxa de conclusão de fluxos* nos 4 cenários de falha do Experimento 2, sem derrubar conexões saudáveis.
+  3. *Interação entre falha e topologia:* no Spine-Leaf sob OSPF, a queda de um enlace de núcleo produziu o efeito contra-intuitivo de melhorar o FCT (-19,1%) por quebrar o gargalo único em `s1` e ativar o Spine ocioso `s2`, reforçando a importância de avaliar conjuntamente algoritmo de roteamento, topologia e distribuição temporal de vazão.
+]
