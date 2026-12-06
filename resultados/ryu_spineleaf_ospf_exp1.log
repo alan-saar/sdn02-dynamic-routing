@@ -1,0 +1,1182 @@
+loading app /home/saar/code/mestrado/trab-sdn-02/topo_discover.py
+loading app ryu.topology.switches
+loading app ryu.controller.ofp_handler
+instantiating app /home/saar/code/mestrado/trab-sdn-02/topo_discover.py of TopoDiscover
+[Init] Controlador iniciado | Roteamento padrão: OSPF
+instantiating app ryu.topology.switches of Switches
+instantiating app ryu.controller.ofp_handler of OFPHandler
+[Handshake] Switch s1 conectado. Regras Table-Miss e ARP intercept instaladas.
+[Topologia] Switches ativos atualizados: ['s1'] (Total: 1)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #1 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 1 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (1):
+    s1 (DPID: 1)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Handshake] Switch s2 conectado. Regras Table-Miss e ARP intercept instaladas.
+[Topologia] Switches ativos atualizados: ['s1', 's2'] (Total: 2)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #2 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 2 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (2):
+    s1 (DPID: 1), s2 (DPID: 2)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Handshake] Switch s3 conectado. Regras Table-Miss e ARP intercept instaladas.
+[Topologia] Switches ativos atualizados: ['s1', 's2', 's3'] (Total: 3)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #3 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 3 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (3):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 2
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #4 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 3 nós, 2 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (3):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 2 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 4
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #5 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 3 nós, 4 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (3):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 2 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Handshake] Switch s4 conectado. Regras Table-Miss e ARP intercept instaladas.
+[Topologia] Switches ativos atualizados: ['s1', 's2', 's3', 's4'] (Total: 4)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #6 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 4 nós, 4 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (4):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 2 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 6
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #7 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 4 nós, 6 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (4):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 4 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 8
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #8 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 4 nós, 8 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (4):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 4 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Handshake] Switch s5 conectado. Regras Table-Miss e ARP intercept instaladas.
+[Topologia] Switches ativos atualizados: ['s1', 's2', 's3', 's4', 's5'] (Total: 5)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #9 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 5 nós, 8 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (5):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 4 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 10
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #10 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 5 nós, 10 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (5):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 6 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 11
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #11 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 5 nós, 11 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (5):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 6 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 12
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #12 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 5 nós, 12 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (5):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 6 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Handshake] Switch s6 conectado. Regras Table-Miss e ARP intercept instaladas.
+[Topologia] Switches ativos atualizados: ['s1', 's2', 's3', 's4', 's5', 's6'] (Total: 6)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #13 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 6 nós, 12 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (6):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 6 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 14
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #14 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 6 nós, 14 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (6):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 8 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 16
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #15 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 6 nós, 16 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (6):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 8 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Handshake] Switch s7 conectado. Regras Table-Miss e ARP intercept instaladas.
+[Topologia] Switches ativos atualizados: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'] (Total: 7)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #16 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 7 nós, 16 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (7):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 8 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 18
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #17 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 7 nós, 18 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (7):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 10 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 19
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #18 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 7 nós, 19 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (7):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 10 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 20
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #19 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 7 nós, 20 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (7):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 10 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Handshake] Switch s8 conectado. Regras Table-Miss e ARP intercept instaladas.
+[Topologia] Switches ativos atualizados: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'] (Total: 8)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #20 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 20 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 10 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 22
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #21 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 22 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 12 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Topologia] Novo enlace comprovado via LLDP! Total de enlaces unidirecionais: 24
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #22 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 24 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 12 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 0):
+    (Nenhum host detectado até o momento)
+====================================================================
+
+[Host Descoberto] IP: 10.0.0.3 | MAC: 00:00:00:00:00:03 | Switch: s3 | Porta: 3
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #23 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 24 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 12 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 1):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+====================================================================
+
+[Host Descoberto] IP: 10.0.0.4 | MAC: 00:00:00:00:00:04 | Switch: s4 | Porta: 3
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #24 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 24 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 12 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 2):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+====================================================================
+
+[InstallPath] Fluxo 10.0.0.3 -> 10.0.0.4 instalado (OSPF): s3(p1) -> s1(p2) -> s4(p3)
+[InstallPath] Fluxo 10.0.0.4 -> 10.0.0.3 instalado (OSPF): s4(p1) -> s1(p1) -> s3(p3)
+[Host Descoberto] IP: 10.0.0.5 | MAC: 00:00:00:00:00:05 | Switch: s5 | Porta: 3
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #25 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 24 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 12 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 3):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+====================================================================
+
+[InstallPath] Fluxo 10.0.0.3 -> 10.0.0.5 instalado (OSPF): s3(p1) -> s1(p3) -> s5(p3)
+[InstallPath] Fluxo 10.0.0.5 -> 10.0.0.3 instalado (OSPF): s5(p1) -> s1(p1) -> s3(p3)
+[Host Descoberto] IP: 10.0.0.6 | MAC: 00:00:00:00:00:06 | Switch: s6 | Porta: 3
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #26 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 24 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 12 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 4):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+====================================================================
+
+[InstallPath] Fluxo 10.0.0.3 -> 10.0.0.6 instalado (OSPF): s3(p1) -> s1(p4) -> s6(p3)
+[InstallPath] Fluxo 10.0.0.6 -> 10.0.0.3 instalado (OSPF): s6(p1) -> s1(p1) -> s3(p3)
+[Host Descoberto] IP: 10.0.0.7 | MAC: 00:00:00:00:00:07 | Switch: s7 | Porta: 3
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #27 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 24 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 12 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 5):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+====================================================================
+
+[InstallPath] Fluxo 10.0.0.3 -> 10.0.0.7 instalado (OSPF): s3(p1) -> s1(p5) -> s7(p3)
+[InstallPath] Fluxo 10.0.0.7 -> 10.0.0.3 instalado (OSPF): s7(p1) -> s1(p1) -> s3(p3)
+[Host Descoberto] IP: 10.0.0.8 | MAC: 00:00:00:00:00:08 | Switch: s8 | Porta: 3
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #28 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 24 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 12 físicos):
+    s1 (Porta 1) <=====> s3 (Porta 1)
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[InstallPath] Fluxo 10.0.0.3 -> 10.0.0.8 instalado (OSPF): s3(p1) -> s1(p6) -> s8(p3)
+[InstallPath] Fluxo 10.0.0.8 -> 10.0.0.3 instalado (OSPF): s8(p1) -> s1(p1) -> s3(p3)
+[InstallPath] Fluxo 10.0.0.4 -> 10.0.0.5 instalado (OSPF): s4(p1) -> s1(p3) -> s5(p3)
+[InstallPath] Fluxo 10.0.0.5 -> 10.0.0.4 instalado (OSPF): s5(p1) -> s1(p2) -> s4(p3)
+[InstallPath] Fluxo 10.0.0.4 -> 10.0.0.6 instalado (OSPF): s4(p1) -> s1(p4) -> s6(p3)
+[InstallPath] Fluxo 10.0.0.6 -> 10.0.0.4 instalado (OSPF): s6(p1) -> s1(p2) -> s4(p3)
+[InstallPath] Fluxo 10.0.0.4 -> 10.0.0.7 instalado (OSPF): s4(p1) -> s1(p5) -> s7(p3)
+[InstallPath] Fluxo 10.0.0.7 -> 10.0.0.4 instalado (OSPF): s7(p1) -> s1(p2) -> s4(p3)
+[InstallPath] Fluxo 10.0.0.4 -> 10.0.0.8 instalado (OSPF): s4(p1) -> s1(p6) -> s8(p3)
+[InstallPath] Fluxo 10.0.0.8 -> 10.0.0.4 instalado (OSPF): s8(p1) -> s1(p2) -> s4(p3)
+[InstallPath] Fluxo 10.0.0.5 -> 10.0.0.6 instalado (OSPF): s5(p1) -> s1(p4) -> s6(p3)
+[InstallPath] Fluxo 10.0.0.6 -> 10.0.0.5 instalado (OSPF): s6(p1) -> s1(p3) -> s5(p3)
+[InstallPath] Fluxo 10.0.0.5 -> 10.0.0.7 instalado (OSPF): s5(p1) -> s1(p5) -> s7(p3)
+[InstallPath] Fluxo 10.0.0.7 -> 10.0.0.5 instalado (OSPF): s7(p1) -> s1(p3) -> s5(p3)
+[InstallPath] Fluxo 10.0.0.5 -> 10.0.0.8 instalado (OSPF): s5(p1) -> s1(p6) -> s8(p3)
+[InstallPath] Fluxo 10.0.0.8 -> 10.0.0.5 instalado (OSPF): s8(p1) -> s1(p3) -> s5(p3)
+[InstallPath] Fluxo 10.0.0.6 -> 10.0.0.7 instalado (OSPF): s6(p1) -> s1(p5) -> s7(p3)
+[InstallPath] Fluxo 10.0.0.7 -> 10.0.0.6 instalado (OSPF): s7(p1) -> s1(p4) -> s6(p3)
+[InstallPath] Fluxo 10.0.0.6 -> 10.0.0.8 instalado (OSPF): s6(p1) -> s1(p6) -> s8(p3)
+[InstallPath] Fluxo 10.0.0.8 -> 10.0.0.6 instalado (OSPF): s8(p1) -> s1(p4) -> s6(p3)
+[InstallPath] Fluxo 10.0.0.7 -> 10.0.0.8 instalado (OSPF): s7(p1) -> s1(p6) -> s8(p3)
+[InstallPath] Fluxo 10.0.0.8 -> 10.0.0.7 instalado (OSPF): s8(p1) -> s1(p5) -> s7(p3)
+[Falha Detectada] Porta DOWN em s1:p1 -> enlace s1 <-> s3 removido do grafo | 10 fluxo(s) rompido(s) limpo(s) via OFPFC_DELETE.
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #29 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 22 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 11 físicos):
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 1) <=====> s3 (Porta 2)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[PortStatus] Porta DOWN em s3:p1 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[Falha Detectada] Porta DOWN em s3:p2 -> enlace s3 <-> s2 removido do grafo | 0 fluxo(s) rompido(s) limpo(s) via OFPFC_DELETE.
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #30 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 20 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 10 físicos):
+    s1 (Porta 2) <=====> s4 (Porta 1)
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[PortStatus] Porta DOWN em s2:p1 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[Falha Detectada] Porta DOWN em s1:p2 -> enlace s1 <-> s4 removido do grafo | 8 fluxo(s) rompido(s) limpo(s) via OFPFC_DELETE.
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #31 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 18 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 9 físicos):
+    s1 (Porta 3) <=====> s5 (Porta 1)
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[PortStatus] Porta DOWN em s4:p1 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[Falha Detectada] Porta DOWN em s1:p3 -> enlace s1 <-> s5 removido do grafo | 6 fluxo(s) rompido(s) limpo(s) via OFPFC_DELETE.
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #32 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 16 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 8 físicos):
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 2) <=====> s4 (Porta 2)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Enlace removido via LLDP! Total de enlaces unidirecionais: 14
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #33 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 14 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 7 físicos):
+    s1 (Porta 4) <=====> s6 (Porta 1)
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[PortStatus] Porta DOWN em s2:p2 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s4:p2 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s5:p1 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[Falha Detectada] Porta DOWN em s6:p1 -> enlace s6 <-> s1 removido do grafo | 4 fluxo(s) rompido(s) limpo(s) via OFPFC_DELETE.
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #34 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 12 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 6 físicos):
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 3) <=====> s5 (Porta 2)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Enlace removido via LLDP! Total de enlaces unidirecionais: 10
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #35 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 10 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 5 físicos):
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 4) <=====> s6 (Porta 2)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[PortStatus] Porta DOWN em s5:p2 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s2:p3 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s1:p4 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[Falha Detectada] Porta DOWN em s6:p2 -> enlace s6 <-> s2 removido do grafo | 0 fluxo(s) rompido(s) limpo(s) via OFPFC_DELETE.
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #36 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 8 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 4 físicos):
+    s1 (Porta 5) <=====> s7 (Porta 1)
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Enlace removido via LLDP! Total de enlaces unidirecionais: 6
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #37 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 6 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 3 físicos):
+    s1 (Porta 6) <=====> s8 (Porta 1)
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[PortStatus] Porta DOWN em s2:p4 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s1:p5 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s7:p1 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[Falha Detectada] Porta DOWN em s1:p6 -> enlace s1 <-> s8 removido do grafo | 2 fluxo(s) rompido(s) limpo(s) via OFPFC_DELETE.
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #38 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 4 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 2 físicos):
+    s2 (Porta 5) <=====> s7 (Porta 2)
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Enlace removido via LLDP! Total de enlaces unidirecionais: 2
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #39 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 2 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 1 físicos):
+    s2 (Porta 6) <=====> s8 (Porta 2)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[PortStatus] Porta DOWN em s2:p5 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s8:p1 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s7:p2 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s3:p3 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s4:p3 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[Falha Detectada] Porta DOWN em s2:p6 -> enlace s2 <-> s8 removido do grafo | 0 fluxo(s) rompido(s) limpo(s) via OFPFC_DELETE.
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #40 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 8 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (8):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s6 (DPID: 6), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[PortStatus] Porta DOWN em s8:p2 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s6:p3 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s7:p3 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s5:p3 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[PortStatus] Porta DOWN em s8:p3 (sem aresta ativa restante no grafo; limpeza local OFPFC_DELETE aplicada).
+[Topologia] Switch desconectado. Ativos: ['s1', 's2', 's3', 's4', 's5', 's7', 's8'] (Total: 7)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #41 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 7 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (7):
+    s1 (DPID: 1), s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Switch desconectado. Ativos: ['s2', 's3', 's4', 's5', 's7', 's8'] (Total: 6)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #42 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 6 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (6):
+    s2 (DPID: 2), s3 (DPID: 3), s4 (DPID: 4), s5 (DPID: 5), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Switch desconectado. Ativos: ['s2', 's4', 's5', 's7', 's8'] (Total: 5)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #43 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 5 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (5):
+    s2 (DPID: 2), s4 (DPID: 4), s5 (DPID: 5), s7 (DPID: 7), s8 (DPID: 8)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Switch desconectado. Ativos: ['s2', 's4', 's5', 's7'] (Total: 4)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #44 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 4 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (4):
+    s2 (DPID: 2), s4 (DPID: 4), s5 (DPID: 5), s7 (DPID: 7)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Switch desconectado. Ativos: ['s4', 's5', 's7'] (Total: 3)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #45 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 3 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (3):
+    s4 (DPID: 4), s5 (DPID: 5), s7 (DPID: 7)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Switch desconectado. Ativos: ['s4', 's5'] (Total: 2)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #46 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 2 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (2):
+    s4 (DPID: 4), s5 (DPID: 5)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Switch desconectado. Ativos: ['s5'] (Total: 1)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #47 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 1 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (1):
+    s5 (DPID: 5)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
+[Topologia] Switch desconectado. Ativos: [] (Total: 0)
+
+====================================================================
+  TOPOLOGIA MAPEADA PELO RYU (Atualização #48 | Roteamento: OSPF)
+  Grafo NetworkX (DiGraph): 0 nós, 0 arestas direcionadas
+====================================================================
+[+] SWITCHES ATIVOS (0):
+    (Nenhum switch conectado até o momento)
+
+[+] ENLACES ENTRE SWITCHES (Descobertos via LLDP: 0 físicos):
+    (Nenhum enlace inter-switch descoberto ainda)
+
+[+] HOSTS CONECTADOS (Descobertos via Gratuitous ARP: 6):
+    Host 10.0.0.3 [MAC: 00:00:00:00:00:03] ---> Switch s3, Porta 3
+    Host 10.0.0.4 [MAC: 00:00:00:00:00:04] ---> Switch s4, Porta 3
+    Host 10.0.0.5 [MAC: 00:00:00:00:00:05] ---> Switch s5, Porta 3
+    Host 10.0.0.6 [MAC: 00:00:00:00:00:06] ---> Switch s6, Porta 3
+    Host 10.0.0.7 [MAC: 00:00:00:00:00:07] ---> Switch s7, Porta 3
+    Host 10.0.0.8 [MAC: 00:00:00:00:00:08] ---> Switch s8, Porta 3
+====================================================================
+
